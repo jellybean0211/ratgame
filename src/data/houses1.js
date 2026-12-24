@@ -351,7 +351,7 @@ export default [
         enemies: [['dustbunny', 15.4, 1.4], ['gecko', 23.4, -1.4], ['roach', 28, -4.4]],
         hazards: [['cushion', 8.8, 0.6], ['cushion', 18, -4.4], ['cushion', 25.4, -4], ['mousetrap', 14.4, 3.4]],
         breakables: [['box', 28.6, 6.6, { hold: 'heart' }], ['box', 6.6, -4.4, { hold: 'cheese' }]],
-        tips: [[3, 'Blue cushions bounce. Jump on one and enjoy the view.'], [15.5, 'Bounce, then puff up at the top to float even further.']],
+        tips: [[3, 'Star cushions bounce. Jump on one and enjoy the view.'], [15.5, 'Bounce, then puff up at the top to float even further.']],
       },
       { // movers: toy cable cars above, a toy train (well, a vacuum in a hat) below
         name: 'One-Track Mind', w: 38, dark: false,

@@ -178,9 +178,9 @@ export default [
         crumbs: [...ring(16.4, 0, 0, 3.6, 8), [23, 7.65, -7.1]],
         lines: [[3.6, 0, 0.4, 8, 0, 0.4, 3], [14.8, 0, 0, 18, 0, 0, 3], [7.8, 1.2, -7.2, 11.4, 1.2, -7.2, 3], [22, 1.2, -7.2, 25.6, 1.2, -7.2, 3]],
         golden: [24.8, 7.65, -7.1],
-        hazards: [['roomba', 7.4, 3.6, { to: [25.4, 3.6], speed: 2.6 }], ['roomba', 25.4, -3.8, { to: [7.4, -3.8], speed: 2.6 }], ['mover', 27.2, -4, { y: 0.8, to: [25, 6, -4.4], speed: 1.8 }], ['steam', 11, 0, { period: 4 }], ['steam', 21.8, 0, { period: 4, phase: 0.5 }]],
-        waves: [[['spider', 14, -6.4, { y: 4.6 }], ['roach', 20, 1.8], ['roach', 12, 1.8]], [['wasp', 10, -2], ['wasp', 23, -2], ['spider', 28, -6.4, { y: 4.6 }], ['dustbunny', 16, 5]], [['emberbug', 16.4, 0, { y: 3 }], ['gecko', 24, 1.6], ['wasp', 12, 3], ['spider', 14, -6.4, { y: 4.6 }]]],
-        breakables: [['box', 9, 6.9, { hold: 'heart' }], ['box', 16.4, 6.9]] },
+        hazards: [['roomba', 7.4, 3.6, { to: [25.4, 3.6], speed: 2 }], ['roomba', 25.4, -3.8, { to: [7.4, -3.8], speed: 2 }], ['mover', 27.2, -4, { y: 0.8, to: [25, 6, -4.4], speed: 1.8 }], ['steam', 11, 0, { period: 4 }]],
+        waves: [[['spider', 14, -6.4, { y: 4.6 }], ['roach', 20, 1.8], ['roach', 12, 1.8]], [['wasp', 10, -2], ['wasp', 23, -2], ['dustbunny', 27, 1], ['dustbunny', 16, 5]], [['emberbug', 16.4, 0, { y: 3 }], ['gecko', 24, 1.6], ['wasp', 12, 3], ['spider', 14, -6.4, { y: 4.6 }]]],
+        breakables: [['box', 9, 6.9, { hold: 'heart' }], ['box', 16.4, 6.9, { hold: 'heart' }]] },
       // The Automatic Sandwich Machine: trays run along the back while Ida proofs her blueprints in front.
       { name: 'The Breadboard', w: 42, objective: { kind: 'feast', text: 'Quality-test every sandwich' }, nest: [38.4, 3.8],
         props: [['fridge', 5.2, -6.6], ['machine', 9.6, -6.7], ['machine', 20.4, -6.7], ['machine', 31.2, -6.7], ['pipes', 15, -7.2], ['pipes', 25.8, -7.2], ['cabinet', 35.4, -7.1], ['metalRack', 39.4, -7.1], ['toolbox', 38.6, -7.1, { y: 2.3 }], ['radio', 40.2, -7.1, { y: 2.3 }], ['shelfWall', 15, 0, { y: 6 }], ['neon', 20.4, 0, { y: 7 }], ['wallCabinet', 25.8, 0, { y: 5.4 }], ['clock', 9.6, 0, { y: 7 }], ['poster', 35.4, 0, { y: 5.2 }], ['poster', 1.8, 0], ['utensils', 31.2, 0, { y: 6 }], ...on(6.25, ['toaster', 13.8, -7.1]),
@@ -283,8 +283,8 @@ export default [
         lines: [[3.6, 0, 0.4, 6.8, 0, 2, 3], [10.4, 3, 0.8, 13, 3, 0.8, 3], [21.6, 3, 0.8, 24.2, 3, 0.8, 3], [9.4, 3, -6.6, 15, 3, -6.6, 4]],
         golden: [18.2, 4.6, -6.7],
         waves: [[['gecko', 11.6, 0.8, { y: 3 }], ['gecko', 22.2, -6.7, { y: 3 }], ['roach', 17, -3.4]], [['gecko', 15.4, -6.7, { y: 3 }], ['stinkbug', 26, -3], ['roach', 14.6, 4.8], ['roach', 24, 4.4]], [['gecko', 22.8, 0.8, { y: 3 }], ['gecko', 10, -6.7, { y: 3 }], ['stinkbug', 17.2, 2.8, { y: 1.4 }], ['emberbug', 18.4, -4]]],
-        hazards: [['glue', 14.6, -3.6], ['burner', 20, 4.6, { period: 3.4 }], ['burner', 9.6, 4, { period: 3.4, phase: 0.5 }]],
-        breakables: [['pot', 10.6, 6.8], ['pot', 24.4, 6.8, { hold: 'heart' }]] },
+        hazards: [['glue', 14.6, -3.6], ['burner', 20, 4.6, { period: 3.4 }]],
+        breakables: [['pot', 10.6, 6.8, { hold: 'heart' }], ['pot', 24.4, 6.8, { hold: 'heart' }]] },
       // Sticky swamp below, branches above. Every landing has a lamp or a tongue: look before you hop.
       { name: 'Cold-Blooded Commute', w: 42, objective: { kind: 'reach', text: 'Swing over the swamp' }, nest: [38.6, -3.8],
         props: [['plantBig', 40.4, -6.8], ['poster', 1.6, 0], ['greenhouseShelf', 5.4, -7.2], ['terrarium', 10, -7], ['terrarium', 14.4, -7], ['aquarium', 19, -7.1], ['greenhouseShelf', 23.6, -7.2], ['terrarium', 28.4, -7], ['chemTank', 32.4, -6.7], ['wardrobe', 36.2, -6.8], ['window', 12.2, 0, { y: 4.8 }], ['window', 28.4, 0, { y: 4.6 }], ['curtain', 19, 0, { y: 4 }], ['poster', 23.6, 0, { y: 5.6 }], ...on(2.3, ['plantSmall', 4.6, -7.2], ['plantSmall', 24.8, -7.2], ['pots', 22.7, -7.2]), ...on(3, ['plantSmall', 11, -7.4], ['radio', 28.8, -7.4]),

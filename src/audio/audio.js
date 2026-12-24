@@ -8,7 +8,7 @@
 //   hit enemy_defeat hurt crumb golden heart food box_break trap_snap spotted suspicious lost grab wriggle escape caught nest_dig nest_done gate
 //   wire_gnaw wire_cut bounce dodge slam throw stomp spray sweep boss_hit boss_down scream footstep_big ui_move ui_ok ui_back upgrade wave zap laser
 //   steam talk whoosh.   crumb: raise opts.pitch with the combo. talk: opts.pitch per speaker.
-import { Synth } from './synth.js'; import { SONGS, compile } from './songs.js'; import { SFX, LOOPS, kit } from './sfx.js';
+import { Synth } from './synth.js'; import { SONGS, compile } from './songs.js'; import { SFX, LOOPS, LOUD, kit } from './sfx.js';
 
 const PAN = { clar: -0.12, acc: 0.2, marimba: 0.34, xylo: 0.38, guitar: -0.34, harp: 0.3, vibes: 0.28, box: -0.25, brass: -0.18, mute: 0.12, strings: 0.1, trem: -0.1, hat: 0.2, ride: 0.3, shaker: -0.3, tamb: 0.34, wood: -0.4, wood2: 0.4, snap: 0.18, rim: -0.2 };
 const LEVEL = { title: 1.15, act1: 1.05, act2: 1.1, act3: 1.15, act4: 0.95, stealth: 0.95, boss: 0.82, finalboss: 0.78, victory: 0.92, ending: 0.95, nest: 1.25 };
@@ -40,7 +40,7 @@ export const audio = {
   get ready() { return !!ctx; },
   init: guard(() => {
     if (!AC) return; if (ctx) { if (ctx.state !== 'running' && !document.hidden) ctx.resume(); return; }
-    ctx = new AC({ latencyHint: 'interactive' }); syn = new Synth(ctx); syn.music.gain.value = curve(vol.music, MUS); syn.fx.gain.value = curve(vol.sfx, FX); if (muted) syn.master.gain.value = 0; ctx.resume?.();
+    ctx = new AC({ latencyHint: 'interactive' }); syn = new Synth(ctx); syn.music.gain.value = curve(vol.music, MUS); syn.fx.gain.value = curve(vol.sfx, FX); if (muted) syn.master.gain.value = 0; ctx.resume?.(); syn.warm();
     document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); }); timer = setInterval(beat, 45); void timer; if (want?.track) begin();
   }),
   music: guard((track, { intensity = 0, restart = false } = {}) => {
@@ -49,8 +49,8 @@ export const audio = {
   }),
   sfx: guard((name, { vol: v = 1, pitch = 1, pan = 0 } = {}) => {
     if (!ctx || !(v > 0) || ctx.state !== 'running' || document.hidden) return; const t = ctx.currentTime, lp = /^(.*)_(on|off)$/.exec(name);
-    if (lp && LOOPS[lp[1]]) { const k = lp[1]; if (loops[k]) { loops[k](t); loops[k] = null; } if (lp[2] === 'on') { const g = syn.gain(v, syn.fx); loops[k] = LOOPS[k](syn, t, g); } return; }
-    const f = SFX[name]; if (!f || t - (last[name] ?? -1) < (GAP[name] ?? 0.028)) return; last[name] = t; const g = syn.gain(v); let out = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(syn.fx); setTimeout(() => out.disconnect(), 3500);
+    if (lp && LOOPS[lp[1]]) { const k = lp[1]; if (loops[k]) { loops[k](t); loops[k] = null; } if (lp[2] === 'on') { const g = syn.gain(v * (LOUD[k] ?? 1), syn.fx); loops[k] = LOOPS[k](syn, t, g); } return; }
+    const f = SFX[name]; if (!f || t - (last[name] ?? -1) < (GAP[name] ?? 0.028)) return; last[name] = t; const g = syn.gain(v * (LOUD[name] ?? 1)); let out = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(syn.fx); setTimeout(() => out.disconnect(), 3500);
     f(kit(syn, t + 0.002, { pitch: Math.max(0.2, Math.min(4, pitch)) }, g));
   }),
   setVolume: guard((o = {}) => { for (const k of ['music', 'sfx']) if (o[k] != null) vol[k] = +o[k]; if (!ctx) return; ramp(syn.music.gain, curve(vol.music, MUS), ctx.currentTime, 0.06); ramp(syn.fx.gain, curve(vol.sfx, FX), ctx.currentTime, 0.06); }),
@@ -61,6 +61,6 @@ export default audio;
 /** Offline render for tests: what = {track, intensity, secs} or {sfx, pitch, secs, hold} -> AudioBuffer */
 export async function render({ track, intensity = 0, from = 0, secs = 20, sfx, pitch = 1, hold = 0.6, rate = 44100, only }) {
   const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), s = new Synth(c); s.music.gain.value = curve(0.7, MUS); s.fx.gain.value = curve(0.8, FX);
-  if (track) { const p = new Player(s, track, -from + 0.05, intensity); if (only) { const all = p.song.ev; p.song = { ...p.song, ev: all.filter((e) => only.includes(e.v)) }; } p.advance(secs); } else { const L = LOOPS[sfx]; if (L) L(s, 0.01, s.fx)(hold); else SFX[sfx](kit(s, 0.01, { pitch }, s.fx)); }
+  if (track) { const p = new Player(s, track, -from + 0.05, intensity); if (only) { const all = p.song.ev; p.song = { ...p.song, ev: all.filter((e) => only.includes(e.v)) }; } p.advance(secs); } else { const L = LOOPS[sfx], out = s.gain(LOUD[sfx] ?? 1, s.fx); if (L) L(s, 0.01, out)(hold); else SFX[sfx](kit(s, 0.01, { pitch }, out)); }
   return c.startRendering();
 }
