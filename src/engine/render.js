@@ -24,6 +24,8 @@ export class Renderer {
     this.onShadow?.(q.sh); this.resize();
   }
   resize() { const w = innerWidth, h = innerHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.comp) { this.comp.setPixelRatio(this.r.getPixelRatio()); this.comp.setSize(w, h); } this.h = h * this.r.getPixelRatio(); this.onResize?.(this); }
+  /** build shaders now, against the target they will really be drawn to */
+  compile(scene) { const r = this.r; r.setRenderTarget(this.comp ? this.comp.renderTarget1 : null); r.compile(scene, this.cam); r.setRenderTarget(null); }
   render(dt) {
     if (this.auto && dt < 0.2) { this.ft += (dt * 1000 - this.ft) * 0.03; if (++this.warm > 150 && this.ft > 24 && this.level !== 'low') { this.apply(this.level === 'high' ? 'medium' : 'low'); this.ft = 16; } }
     this.comp ? this.comp.render(dt) : this.r.render(this.scene, this.cam);
@@ -48,12 +50,12 @@ export class LightRig {
 /** Dollhouse follow camera. */
 export class CamRig {
   constructor(cam) { this.cam = cam; this.t = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.shake = 0; this.amt = 1; this.zoom = 1; this.z = 1; this.time = 0; this.kick = 0; }
-  aspectPull() { const a = this.cam.aspect; return a < 1.5 ? Math.min(1.45, 1 + (1.5 - a) * 0.5) : 1; }
-  goal(p, face, lo, hi) { const k = this.aspectPull() * this.z, half = Math.min(9.5, (hi - lo) / 2 - 0.1) ; this.t.set(Math.max(lo + half, Math.min(hi - half, p.x + face * 1.7)), 1.5 + p.y * 0.72, -0.8 + p.z * 0.34); this.want = [this.t.x, this.t.y + 9.7 * k, this.t.z + 15 * k]; }
+  aspectPull() { const a = this.cam.aspect; return a < 1.5 ? Math.min(1.8, 1 + (1.5 - a) * 0.78) : 1; }
+  goal(p, face, lo, hi) { const a = this.cam.aspect, k = this.aspectPull() * this.z; this.fov = a < 1 ? 50 : 40; this.vis = 17.86 * k * Math.tan(this.fov * Math.PI / 360) * a; const half = Math.min(9.5, this.vis * 0.85, (hi - lo) / 2 - 0.1); this.t.set(Math.max(lo + half, Math.min(hi - half, p.x + face * Math.min(1.7, this.vis * 0.2))), 1.5 + p.y * 0.72, -0.8 + p.z * 0.34); this.want = [this.t.x, this.t.y + 9.7 * k, this.t.z + 15 * k]; }
   snap() { this.pos.set(...this.want); this.look.copy(this.t); }
   update(dt) {
     this.time += dt; this.z += (this.zoom - this.z) * Math.min(1, dt * 2.5); const k = 1 - Math.exp(-dt * 5.5), ky = 1 - Math.exp(-dt * 3.6);
     this.pos.x += (this.want[0] - this.pos.x) * k; this.pos.z += (this.want[2] - this.pos.z) * ky; this.pos.y += (this.want[1] - this.pos.y) * ky; this.look.x += (this.t.x - this.look.x) * k; this.look.y += (this.t.y - this.look.y) * ky; this.look.z += (this.t.z - this.look.z) * ky;
-    this.shake = Math.max(0, this.shake - dt * 1.8); const s = this.shake * this.shake * 0.55 * this.amt, t = this.time * 34; this.cam.position.set(this.pos.x + Math.sin(t) * s, this.pos.y + Math.sin(t * 1.3 + 2) * s, this.pos.z); this.cam.lookAt(this.look.x + Math.sin(t * 0.9) * s * 0.5, this.look.y, this.look.z); if (this.cam.fov !== 40) { this.cam.fov = 40; this.cam.updateProjectionMatrix(); }
+    this.shake = Math.max(0, this.shake - dt * 1.8); const s = this.shake * this.shake * 0.55 * this.amt, t = this.time * 34; this.cam.position.set(this.pos.x + Math.sin(t) * s, this.pos.y + Math.sin(t * 1.3 + 2) * s, this.pos.z); this.cam.lookAt(this.look.x + Math.sin(t * 0.9) * s * 0.5, this.look.y, this.look.z); if (this.cam.fov !== this.fov) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
   }
 }

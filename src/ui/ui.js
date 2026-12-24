@@ -111,7 +111,7 @@ export const ui = {
   },
   hideTitle(quiet) { titleS?.close(quiet); titleS = null; },
 
-  hud: { show(b) { hudOn = !!b; hud?.show(hudOn); syncTouch(); if (!b) { drop(tipEl); tipEl = null; } }, set(s) { hud?.set(s); if (hudOn && pad) pad.label('action', s.power && !s.full ? 'drop' : 'swallow', s.power && !s.full ? 'Drop' : 'Swallow'); } },
+  hud: { show(b) { hudOn = !!b; hud?.show(hudOn); syncTouch(); if (!b) { drop(tipEl); tipEl = null; } }, set(s) { hud?.set(s); if (hudOn && pad) pad.label('action', ...(s.can ? ['swallow', s.can > 1 ? 'Pop out' : 'Climb in'] : s.power && !s.full ? ['drop', 'Drop'] : ['swallow', 'Swallow'])); } },
 
   tip(text, secs = 4, keys) {
     clearTimeout(tipT); drop(tipEl); tipEl = null; if (!text) return;
@@ -123,7 +123,7 @@ export const ui = {
   banner(text, kind = 'good') { L.fx.querySelectorAll('.banner').forEach((b) => b.remove()); const b = h(`<div class="banner k-${esc(kind)} ${text.length > 13 ? 'long' : ''}"><span class="bn-bg"></span>${cut(text, { jitter: 1.4 })}</div>`); L.fx.querySelector('.mid').append(b); say(text); setTimeout(() => drop(b, 350), kind === 'spotted' || kind === 'bad' ? 1100 : 2000); },
   wriggle(p) {
     if (p == null) { drop(wrEl); wrEl = null; return; }
-    if (!wrEl) { wrEl = h(`<button class="wriggle" tabindex="-1"><span class="w-t">${cut('Wriggle!', { jitter: 1.6 })}</span><span class="w-b"><i></i></span><span class="w-k">${device.kind === 'touch' ? '<b>Tap, tap, tap!</b>' : `${capsFor('jump')}<b>Mash it!</b>${capsFor('gulp')}`}</span></button>`); wrEl.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.jump = true; setTimeout(() => { touch.jump = false; }, 60); }); L.fx.append(wrEl); }
+    if (!wrEl) { drop(tipEl); tipEl = null; wrEl = h(`<button class="wriggle" tabindex="-1"><span class="w-t">${cut('Wriggle!', { jitter: 1.6 })}</span><span class="w-b"><i></i></span><span class="w-k">${device.kind === 'touch' ? '<b>Tap, tap, tap!</b>' : `${capsFor('jump')}<b>Mash it!</b>${capsFor('gulp')}`}</span></button>`); wrEl.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.jump = true; setTimeout(() => { touch.jump = false; }, 60); }); L.fx.append(wrEl); }
     const v = Math.round(Math.min(1, Math.max(0, p)) * 50) / 50; if (wrEl._v !== v) { wrEl._v = v; wrEl.querySelector('i').style.width = `${v * 100}%`; }
   },
   /** ui.wipe(asyncFn, {x, y}?): x, y = Pip on screen in 0..1. Set ui.irisAt during fn to open on a new spot. */

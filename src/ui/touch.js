@@ -19,5 +19,5 @@ export function buildTouch(root) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); clearTimeout(timer); t0 = performance.now(); touch[k] = true; b.classList.add('on'); });
     for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, off); offs.push(() => { b.classList.remove('on'); clearTimeout(timer); touch[k] = false; }); }
   el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-  return { el, show(b) { if (el.hidden === !b) return; el.hidden = !b; touch.active = b; if (!b) { end(); offs.forEach((f) => f()); } }, label(k, ic, name) { const b = el.querySelector(`.t-${k}`); if (b.dataset.s === ic) return; b.dataset.s = ic; b.innerHTML = `${icon(ic)}<b>${name}</b>`; } };
+  return { el, show(b) { if (el.hidden === !b) return; el.hidden = !b; touch.active = b; if (!b) { end(); offs.forEach((f) => f()); } }, label(k, ic, name) { const b = el.querySelector(`.t-${k}`); if (b.dataset.s === name) return; b.dataset.s = name; b.innerHTML = `${icon(ic)}<b>${name}</b>`; } };
 }

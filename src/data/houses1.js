@@ -39,7 +39,7 @@ export default [
         golden: [20.6, 4.85, -7.15],
         enemies: [],
         breakables: [['box', 14.6, -4.2, { hold: 'cheese' }], ['pot', 23.6, 6.7, { hold: 'heart' }]],
-        tips: [[1, 'Run with WASD or the arrow keys.'], [8, 'Press Space to jump over the luggage.'], [15.5, 'Crumbs know the way. So does your nose.'], [21.5, 'Stand at the mouse hole to build a nest. Nests are checkpoints.']],
+        tips: [[1, 'Run with WASD.'], [8, 'Press Space to jump over the luggage.'], [15.5, 'Crumbs know the way. So does your nose.'], [21.5, 'Stand at the mouse hole to build a nest. Nests are checkpoints.']],
       },
       { // gulp, spit, then swallow the first roach
         name: 'Parlour Games', w: 30, dark: false,

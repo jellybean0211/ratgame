@@ -205,3 +205,5 @@ kbd.tb { padding: .1em .2em; min-width: 0; border-radius: 48% 52% 50% 46%; borde
 @media (prefers-reduced-motion: reduce) { #ui *, #ui *::before, #ui *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
 
 .r-cap { display: block; font-weight: 700; opacity: .8; margin: .5em 0 0; max-width: 70%; line-height: 1.2; } .eye.ink-chip { width: 5.2em; height: 3.4em; padding: .3em .8em; display: grid; place-items: center; } .eye.ink-chip[hidden] { display: none; } .eye.ink-chip .li { stroke: var(--cream); }
+@media (max-aspect-ratio: 1/1) { .banner.k-boss { top: 24%; } }
+#ui[data-device=touch] .pbtn { width: 3.4em; height: 3.4em; }

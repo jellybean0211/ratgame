@@ -22,6 +22,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1633;touch-action:n
 <canvas id="game" tabindex="-1" aria-label="Crumb Street game"></canvas>
 <div id="ui"></div>
 <div id="loading"><span id="loadmsg">Sniffing out the neighbourhood…</span><i><b id="bar"></b></i></div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js" onerror="document.getElementById('loadmsg').textContent='The street did not finish loading. Check your connection and reload.'"></script>
 </body>
 </html>
