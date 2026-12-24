@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crumb Street</title>
+<meta name="claude:search" content="Crumb Street is a 3D browser action-platformer. Play Pip, a small round rat who gulps enemies, copies their powers and sneaks past giant humans to infest 20 cartoon houses, 100 rooms in all. Keyboard, gamepad and touch. A copy-ability platformer with stealth and boss fights.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a1633">
+<link rel="stylesheet" href="css/style.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1633;touch-action:none;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#2a1633;color:#fff3d6;font:600 18px/1.3 system-ui,sans-serif;transition:opacity .5s;z-index:50;text-align:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+#loading.gone{opacity:0;pointer-events:none}
+#loading i{display:block;width:min(300px,70vw);height:16px;border:3px solid #ffc52e;border-radius:12px;overflow:hidden}
+#loading b{display:block;height:100%;width:4%;background:#ffc52e;transition:width .2s}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="game" tabindex="-1" aria-label="Crumb Street game"></canvas>
+<div id="ui"></div>
+<div id="loading"><span id="loadmsg">Sniffing out the neighbourhood…</span><i><b id="bar"></b></i></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
