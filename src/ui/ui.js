@@ -12,7 +12,7 @@ const call = (k, ...a) => { try { return on[k]?.(...a); } catch (e) { console.er
 // ---------- settings ----------
 const STORE = 'crumbstreet.settings', settings = { music: 0.7, sfx: 0.8, shake: 1, quality: 'auto', assist: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* private mode */ }
-function setting(k, v) { settings[k] = v; if (k === 'music' || k === 'sfx') audio.setVolume({ [k]: v }); try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* ignore */ } call('setting', k, v); }
+function setting(k, v) { settings[k] = v; if (k === 'music' || k === 'sfx') audio.setVolume({ [k]: v }); if (!on.settings) try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* ignore */ } call('setting', k, v); }
 
 // ---------- screens ----------
 function screen(cls, html, opt = {}, acts = {}) {
@@ -79,7 +79,7 @@ async function doWipe(fn, at) {
 let tipT = 0, tipEl = null, cardT = 0, wrEl = null;
 const drop = (el, ms = 260) => { if (!el || el._out) return; el._out = true; el.classList.add('out'); setTimeout(() => el.remove(), calm() ? 0 : ms); };
 const RANK = { S: 'Big cheese', A: 'Extra mature', B: 'Mature', C: 'Medium', D: 'Mild' };
-const TOAST = { golden: 'golden', heart: 'heart', bad: 'caught', power: 'power', good: 'tick', nest: 'nest', colony: 'colony', crumb: 'crumb' };
+const TOAST = { golden: 'golden', heart: 'heart', bad: 'caught', power: 'power', good: 'tick', warn: 'scream', nest: 'nest', colony: 'colony', crumb: 'crumb' };
 const syncTouch = () => { if (root) root.toggleAttribute('data-menu', isOpen()); pad?.show(hudOn && device.kind === 'touch' && !isOpen()); };
 
 export const ui = {
@@ -87,6 +87,7 @@ export const ui = {
   /** true while a menu, dialog or card wants the input: pause the game's own controls */
   get modal() { return isOpen(); }, get device() { return device.kind; }, keys: KEYS,
   init(el, handlers = {}) {
+    if (handlers.settings) { Object.assign(settings, handlers.settings); settings.shake = +settings.shake; } // the game may own the saved settings
     if (root) { on = handlers; return ui; } root = el || document.body.appendChild(document.createElement('div')); on = handlers; root.id ||= 'ui'; root.classList.add('cs-ui');
     const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Grandstander:wght@600..900&display=swap'; document.head.append(f); // async: offline play never waits for it
     if (![...document.querySelectorAll('link[rel=stylesheet]')].some((l) => /css\/style\.css/.test(l.href))) { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = new URL('../../css/style.css', import.meta.url).href; document.head.append(c); }
@@ -103,14 +104,14 @@ export const ui = {
   title({ hasSave = false, houseIndex = 0, percent = 0 } = {}) {
     ui.hideTitle(true); const go = (fn) => { ui.hideTitle(); fn(); };
     const pct = Math.round(percent > 0 && percent <= 1 && !Number.isInteger(percent) ? percent * 100 : percent);
-    titleS = screen('title', `<div class="t-col">${LOGO()}<div class="menu">${hasSave ? btn('continue', 'Continue', { sub: `House ${Math.min(20, houseIndex + 1)} of 20, ${pct}% infested`, first: true, cls: 'big' }) : ''}${btn('new', hasSave ? 'New game' : 'Start sneaking', { cls: hasSave ? '' : 'big', first: !hasSave })}${btn('how', 'How to play')}${btn('set', 'Settings')}</div></div><p class="hint">${caps(['↑', '↓'])} choose ${caps(['Enter'])} select</p>`, { label: 'Crumb Street' }, {
+    titleS = screen('title', `<div class="t-col">${LOGO()}<div class="menu">${hasSave ? btn('continue', 'Continue', { sub: `House ${Math.min(20, Math.max(1, houseIndex))} of 20, ${pct}% infested`, first: true, cls: 'big' }) : ''}${btn('new', hasSave ? 'New game' : 'Start sneaking', { cls: hasSave ? '' : 'big', first: !hasSave })}${btn('how', 'How to play')}${btn('set', 'Settings')}</div></div><p class="hint">${caps(['↑', '↓'])} choose ${caps(['Enter'])} select</p>`, { label: 'Crumb Street' }, {
       continue: () => go(() => call('continue')), how: howto, set: settingsScreen,
       new: () => (hasSave ? confirmBox('Start over?', 'Every nest, wedge and upgrade you have collected will be gone.', 'Start over', 'Keep my nests', () => go(() => call('start', true))) : go(() => call('start', true))),
     });
   },
   hideTitle(quiet) { titleS?.close(quiet); titleS = null; },
 
-  hud: { show(b) { hudOn = !!b; hud?.show(hudOn); syncTouch(); if (!b) { drop(tipEl); tipEl = null; } }, set(s) { hud?.set(s); if (hudOn) pad.label('action', s.power && !s.full ? 'drop' : 'swallow', s.power && !s.full ? 'Drop' : 'Swallow'); } },
+  hud: { show(b) { hudOn = !!b; hud?.show(hudOn); syncTouch(); if (!b) { drop(tipEl); tipEl = null; } }, set(s) { hud?.set(s); if (hudOn && pad) pad.label('action', s.power && !s.full ? 'drop' : 'swallow', s.power && !s.full ? 'Drop' : 'Swallow'); } },
 
   tip(text, secs = 4, keys) {
     clearTimeout(tipT); drop(tipEl); tipEl = null; if (!text) return;
@@ -118,7 +119,7 @@ export const ui = {
     tipEl = h(`<div class="tip paper pB">${k}<span>${keyed(text)}</span></div>`); L.fx.querySelector('.tips').append(tipEl); say(text); const me = tipEl; tipT = setTimeout(() => { drop(me); if (tipEl === me) tipEl = null; }, secs * 1000);
   },
   toast(text, kind = 'info') { const box = L.fx.querySelector('.toasts'), ic = TOAST[kind] || (ICONS[kind] ? kind : ''), t = h(`<div class="toast ink-chip k-${esc(kind)}">${ic ? icon(ic) : ''}<span>${esc(text)}</span></div>`); while (box.children.length > 2) box.firstElementChild.remove(); box.append(t); say(text); setTimeout(() => drop(t), 2600); },
-  card({ kicker = '', title = '', sub = '' } = {}, secs = 3.5) { clearTimeout(cardT); L.fx.querySelectorAll('.card').forEach((c) => drop(c)); const c = h(`<div class="card">${kicker ? `<div class="c-k paper pA">${esc(kicker)}</div>` : ''}<div class="c-t ${title.length > 18 ? 'long' : ''}">${cut(title)}</div>${sub ? `<div class="c-s paper pB">${esc(sub)}</div>` : ''}</div>`); L.fx.querySelector('.mid').append(c); say(`${kicker} ${title}. ${sub}`); cardT = setTimeout(() => drop(c, 400), secs * 1000); return wait(secs * 1000); },
+  card({ kicker = '', title = '', sub = '', small = false } = {}, secs = 3.5) { clearTimeout(cardT); L.fx.querySelectorAll('.card').forEach((c) => drop(c)); const c = h(`<div class="card ${small ? 'small' : ''}">${kicker ? `<div class="c-k paper pA">${esc(kicker)}</div>` : ''}<div class="c-t ${title.length > 18 ? 'long' : ''}">${cut(title)}</div>${sub ? `<div class="c-s paper pB">${esc(sub)}</div>` : ''}</div>`); L.fx.querySelector('.mid').append(c); say(`${kicker} ${title}. ${sub}`); cardT = setTimeout(() => drop(c, 400), secs * 1000); return wait(secs * 1000); },
   banner(text, kind = 'good') { L.fx.querySelectorAll('.banner').forEach((b) => b.remove()); const b = h(`<div class="banner k-${esc(kind)} ${text.length > 13 ? 'long' : ''}"><span class="bn-bg"></span>${cut(text, { jitter: 1.4 })}</div>`); L.fx.querySelector('.mid').append(b); say(text); setTimeout(() => drop(b, 350), kind === 'spotted' || kind === 'bad' ? 1100 : 2000); },
   wriggle(p) {
     if (p == null) { drop(wrEl); wrEl = null; return; }
@@ -152,7 +153,8 @@ export const ui = {
     return new Promise((res) => {
       const g = Math.min(5, r.golden ?? 0), rank = String(r.rank ?? 'B'), title = r.title || r.name || r.house || 'House infested', big = rank.length <= 2;
       const rows = [['clock', 'Time', r.time ?? 0, fmtTime], ['crumb', 'Cheese', r.cheese ?? 0, (v) => Math.round(v) + (r.cheeseTotal ? `/${r.cheeseTotal}` : '')], ['caught', 'Times caught', r.caught ?? 0, (v) => String(Math.round(v))]];
-      if (r.colony != null) rows.push(['colony', 'New family', r.colony, (v) => String(Math.round(v))]);
+      if (r.scares != null) rows.push(['scream', 'Humans scared off', r.scares, (v) => String(Math.round(v))]);
+      if (r.colony != null) rows.push(['colony', 'Family so far', r.colony, (v) => String(Math.round(v))]);
       const s = screen('results', `<div class="panel paper pBig r-card"><div class="r-kick paper pA">House infested</div><h2 class="p-title">${cut(typeof title === 'number' ? `House ${title}` : title)}</h2><ul class="r-rows">${rows.map(([ic, n], i) => `<li style="--d:${i}">${icon(ic)}<span>${n}</span><b></b></li>`).join('')}</ul><div class="r-gold" role="img" aria-label="${g} of 5 golden wedges">${Array.from({ length: 5 }, (_, i) => `<i class="${i < g ? 'got' : ''}" style="--d:${i}">${icon(i < g ? 'golden' : 'goldenEmpty')}</i>`).join('')}</div><div class="p-foot">${btn('go', 'Carry on', { first: true })}</div><div class="stamp ${big ? '' : 'word'}" aria-label="Rank ${esc(rank)}"><span>${big ? cut(rank, { jitter: 0.4 }) : ''}<b>${esc(big ? RANK[rank[0]] || 'Rank' : rank)}</b></span></div></div>`, { guard: 450, label: 'Results', ok: () => go() }, { go: () => go() });
       let step = 0; const timers = [], bs = [...s.el.querySelectorAll('.r-rows b')], T = (f, ms) => timers.push(setTimeout(f, ms)), put = (i, k) => { bs[i].textContent = rows[i][3](rows[i][2] * k); };
       const finish = () => { step = 1; timers.forEach(clearTimeout); rows.forEach((_, i) => put(i, 1)); s.el.classList.add('all'); audio.sfx('slam'); };
@@ -162,9 +164,9 @@ export const ui = {
     });
   },
 
-  upgrades(list) {
+  upgrades(list, note) {
     return new Promise((res) => {
-      const s = screen('upgrades', `<h2 class="u-h">${cut('Pick a treat')}</h2><div class="u-row">${list.map((u, i) => { const lv = u.level ?? 0; return `<button class="up paper pBig u${i}" data-nav data-act="pick" data-id="${esc(u.id)}" style="--d:${i}" ${i ? '' : 'data-first'}><span class="up-i">${icon(ICONS[u.icon] ? u.icon : u.id)}</span><span class="up-x"><b>${esc(u.name)}</b><small>${esc(u.desc || '')}</small></span><span class="up-l">${lv ? `Level ${lv + 1}` : 'New'}<em>${Array.from({ length: Math.max(3, lv + 1) }, (_, k) => `<i class="${k < lv ? 'on' : k === lv ? 'nx' : ''}"></i>`).join('')}</em></span></button>`; }).join('')}</div>`, { guard: 600, label: 'Pick an upgrade' }, {
+      const s = screen('upgrades', `<h2 class="u-h">${cut('Pick a treat')}</h2>${note ? `<p class="u-n paper pA">${esc(note)}</p>` : ''}<div class="u-row">${list.map((u, i) => { const lv = u.level ?? 0; return `<button class="up paper pBig u${i}" data-nav data-act="pick" data-id="${esc(u.id)}" style="--d:${i}" ${i ? '' : 'data-first'}><span class="up-i">${icon(ICONS[u.icon] ? u.icon : u.id)}</span><span class="up-x"><b>${esc(u.name)}</b><small>${esc(u.desc || '')}</small></span><span class="up-l">${lv ? `Level ${lv + 1}` : 'New'}<em>${Array.from({ length: Math.max(3, lv + 1) }, (_, k) => `<i class="${k < lv ? 'on' : k === lv ? 'nx' : ''}"></i>`).join('')}</em></span></button>`; }).join('')}</div>`, { guard: 600, label: 'Pick an upgrade' }, {
         pick: (b) => { if (s.picked) return; s.picked = true; b.classList.add('win'); s.el.classList.add('chosen'); audio.sfx('upgrade'); setTimeout(() => { s.close(); call('pickUpgrade', b.dataset.id); res(b.dataset.id); }, calm() ? 120 : 620); } });
     });
   },
@@ -172,7 +174,7 @@ export const ui = {
   pause(b, info = {}) {
     if (!b) { pauseS?.close(); pauseS = null; return; } if (pauseS) return; info ||= {};
     const shut = (k) => { ui.pause(false); call(k); }, res = () => { audio.sfx('ui_back'); shut('resume'); };
-    const line = [info.houseName || (info.house ? (typeof info.house === 'number' ? `House ${info.house}` : info.house) : ''), info.roomName || (info.room ? `Room ${info.room} of 5` : '')].filter(Boolean).map(esc).join('<br>');
+    const line = [info.houseName || (info.house ? (typeof info.house === 'number' ? `House ${info.house}` : info.house) : ''), info.roomName || (info.room ? (typeof info.room === 'number' ? `Room ${info.room} of 5` : info.room) : ''), info.objective].filter(Boolean).map(esc).join('<br>');
     pauseS = screen('pause', `<div class="panel paper pBig p-side"><h2 class="p-title">${cut('Hiding')}</h2>${line ? `<p class="p-where">${line}</p>` : ''}<div class="menu">${btn('resume', 'Back to mischief', { first: true })}${btn('restart', 'Restart room')}${btn('set', 'Settings')}${btn('how', 'How to play')}${btn('quit', 'Quit to title', { sub: 'Your last nest is saved' })}</div></div>`, { back: res, start: res, label: 'Paused' }, { resume: () => shut('resume'), restart: () => shut('restartRoom'), set: settingsScreen, how: howto, quit: () => shut('quit') });
   },
 

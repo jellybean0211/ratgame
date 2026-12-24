@@ -47,7 +47,7 @@ export function confirm() {
 export function back() { const layer = top(); if (layer?.back && !guarded(layer)) layer.back(); }
 
 const DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
-const OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyE']), BACK = new Set(['Escape', 'KeyP', 'Backspace']);
+const OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyE', 'KeyZ']), BACK = new Set(['Escape', 'KeyP', 'Backspace']);
 addEventListener('keydown', (e) => {
   if (e.isTrusted || e.code) setDevice('keyboard');
   if (!stack.length) { if (e.repeat && eaten.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); } return; } // a key held through a closing menu stays quiet

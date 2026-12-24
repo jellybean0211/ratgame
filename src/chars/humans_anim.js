@@ -41,7 +41,7 @@ function run(P, h, a, lean = 0.22, str = 0.95) {
 const shake = (P, h, a) => { const n = sin(h.time * 61) * a, m = sin(h.time * 47 + 1) * a; P.x += n * 0.04; P.Rf += m * 0.05; P.Lf += n * 0.05; P.cz += n * 0.02; P.nz += m * 0.02; };
 
 // ---- key poses
-const SLAM_UP = { y: 0.1, z: -0.12, hx: -0.12, sx: -0.24, cx: -0.34, cy: -0.12, nx: 0.42, Rf: 3.05, Ro: 0.24, Rb: 0.62, Rt: 0, Lf: 2.95, Lo: 0.3, Lb: 0.7, Lc: 1, lz: 0.55, lp: -0.25, ly: 0.1, rz: -0.42, rp: 0.28, ry: 0.12, ip: 0.95, trk: 0.5, mo: 0.7, gr: 1 };
+const SLAM_UP = { y: 0.1, z: -0.12, hx: -0.12, sx: -0.24, cx: -0.34, cy: -0.12, nx: 0.42, Rf: 2.95, Ro: 0.26, Rb: 0.4, Rt: 0, Lf: 2.9, Lo: 0.32, Lb: 0.5, Lc: 1, lz: 0.55, lp: -0.25, ly: 0.1, rz: -0.42, rp: 0.28, ry: 0.12, ip: 1.45, trk: 0.5, mo: 0.7, gr: 1 };
 const SLAM_PRE = { y: -0.5, hx: 0.25, sx: 0.2, cx: 0.2, nx: -0.2, Rf: 0.5, Rb: 1.3, Lf: 0.5, Lb: 1.3, lz: 0.2, rz: -0.25 };
 const SLAM_DOWN = { y: -0.75, z: 0.12, hx: 0.42, sx: 0.5, cx: 0.42, cy: 0.08, nx: -0.7, Rf: 1.72, Ro: 0.05, Rb: 0.12, Rt: 0, Lf: 1.75, Lo: 0.1, Lb: 0.15, Lc: 1, lz: 0.62, lp: 0, ly: 0, rz: -0.6, rp: 0.55, ry: 0.22, ip: 1.15, gnd: 1, trk: 0, mo: 1, gr: 0.4, sq: 0.05 };
 const THROW_UP = { x: -0.18, y: -0.12, z: -0.3, hx: -0.12, hy: -0.7, sx: -0.15, sy: -0.2, cx: -0.18, cy: -0.55, cz: -0.12, nx: 0.12, ny: 1.25, Rf: 2.2, Ro: 1.05, Rb: 1.55, Rt: 0, Lf: 1.65, Lo: 0.75, Lb: 0.12, Lc: 0, lz: 0.75, ly: 0.75, lp: -0.35, rz: -0.35, rp: 0, rw: -0.9, ip: 0.75, trk: 0.4, mo: 0.35, gr: 1 };
@@ -51,10 +51,10 @@ const SWEEP_MID = { x: 0, y: -0.8, z: 0.05, hx: 0.38, hy: 0, sx: 0.35, sy: 0, cx
 const SWEEP_END = { x: 0.3, y: -0.6, hx: 0.22, hy: 0.6, sx: 0.25, sy: 0.3, cx: 0.1, cy: 0.8, nx: -0.25, ny: -0.9, Rf: 1.45, Ro: -0.75, Rb: 0.35, Lf: -0.5, Lo: 1.1, Lb: 0.4, Lc: 0.5, lx: 0.5, lz: 0.35, lp: 0, ly: 0, rx: -0.5, rz: -0.25, rp: 0.4, ry: 0.16, ip: 1.1, gnd: 0.25, gh: 0.4, mo: 0.8, gr: 0 };
 const STOMP_UP = { x: 0.24, y: 0.02, z: -0.12, hx: -0.28, hz: 0.12, sx: -0.12, cx: 0.05, cz: -0.12, nx: 0.42, Rf: 0.5, Ro: 1.55, Rb: 0.55, Lf: 0.45, Lo: 1.5, Lb: 0.45, Lc: 0.8, lx: 0.02, lz: -0.1, rx: 0.02, ry: 1.75, rz: 0.95, rp: -0.45, rw: 0, lw: 0.35, trk: 0.4, mo: 0.6, gr: 1 , ip: 0.5 };
 const STOMP_DOWN = { x: -0.12, y: -0.62, z: 0.3, hx: 0.22, hz: -0.05, sx: 0.22, cx: 0.22, nx: -0.4, Rf: -0.25, Ro: 0.9, Rb: 0.35, Lf: -0.25, Lo: 0.95, Lb: 0.35, Lc: 1, lx: 0.12, lz: -0.45, lp: 0.5, ly: 0.2, rx: 0.02, ry: 0, rz: 0.75, rp: 0, sq: 0.07, trk: 0, mo: 1, gr: 0.5 };
-const SPRAY_UP = { x: -0.1, y: -0.22, z: -0.32, hx: -0.18, hy: -0.4, sx: -0.18, cx: -0.28, cy: -0.42, nx: 0.35, ny: 0.75, Rf: -0.35, Ro: 0.75, Rb: 1.85, Rt: 0, Lf: 0.95, Lo: -0.2, Lb: 1.35, Lc: 0.8, lz: 0.65, lp: -0.3, ly: 0.12, rz: -0.35, rw: -0.7, trk: 0.6, mo: 0.35, gr: 1 };
+const SPRAY_UP = { x: -0.1, y: -0.22, z: -0.32, hx: -0.18, hy: -0.4, sx: -0.18, cx: -0.28, cy: -0.42, nx: 0.35, ny: 0.75, Rf: -0.35, Ro: 0.75, Rb: 1.85, Rt: 0, Lf: 0.55, Lo: 0.1, Lb: 1.2, Lc: 0.8, lz: 0.65, lp: -0.3, ly: 0.12, rz: -0.35, rw: -0.7, trk: 0.6, mo: 0.35, gr: 1 };
 const SPRAY = { y: -0.42, z: 0.12, hx: 0.1, hy: 0.12, sx: 0.12, cx: 0.12, cy: 0.18, nx: -0.28, ny: -0.2, Rf: 1.12, Ro: 0, Rb: 0.12, Rt: 0, Lf: 1.0, Lo: -0.32, Lb: 0.75, Lc: 0.9, lz: 0.7, rz: -0.6, rp: 0.25, ry: 0.1, rw: -0.6, trk: 0.2, mo: 0.7, gr: 1 };
-const CHARGE_UP = { y: -0.72, z: -0.25, hx: 0.55, sx: 0.38, cx: 0.3, nx: -1.0, Rf: -0.75, Ro: 0.75, Rb: 1.0, Rt: 0, Lf: -0.75, Lo: 0.75, Lb: 1.0, Lc: 1, lz: 0.65, rz: -0.7, rp: 0.5, ry: 0.2, trk: 0.4, mo: 0.5, gr: 1 , ip: 0.6 };
-const GRAB = { y: -0.03, hx: -0.04, sx: -0.05, cx: -0.06, cy: 0.12, nx: 0.05, ny: 0.05, Lf: 1.72, Lo: -0.16, Lb: 0.3, Lt: 0, Lc: 1, Rf: -0.35, Ro: 0.75, Rb: 1.7, lz: 0.2, rz: -0.12, ip: 0.2, trk: 0.1, mo: 0.55, gr: 1 };
+const CHARGE_UP = { y: -0.72, z: -0.25, hx: 0.55, sx: 0.38, cx: 0.3, nx: -1.0, Rf: -0.75, Ro: 0.75, Rb: 1.0, Rt: 0, Lf: -0.75, Lo: 0.75, Lb: 1.0, Lc: 1, lz: 0.65, rz: -0.7, rp: 0.5, ry: 0.2, trk: 0.4, mo: 0.5, gr: 1 , ip: 1.75 };
+const GRAB = { y: -0.03, hx: -0.04, sx: -0.05, cx: -0.06, cy: 0.12, nx: 0.05, ny: 0.05, Lf: 1.7, Lo: 0.04, Lb: 0.3, Lt: 0, Lc: 1, Rf: -0.35, Ro: 0.75, Rb: 1.7, lz: 0.2, rz: -0.12, ip: 0.2, trk: 0.1, mo: 0.55, gr: 1 };
 
 const kick = (t, at, d) => (t < at ? 0 : Math.exp(-(t - at) * d)); // impact decay
 
@@ -88,7 +88,7 @@ export const ANIMS = {
     mix(P, { y: -0.4, z: -0.25, hx: -0.2, cx: -0.25, nx: -0.2, Lf: 2.2, Lo: 0.9, Rf: 2.0, Ro: 1.0, Lc: 0, Lb: 0.4, Rb: 0.4, rz: -0.6, trk: 0, mo: 1 }, a * (1 - b)); if (t < 0.3) { P.x += 0.2 * sin(t * 30); P.Lf += 0.5 * sin(t * 42); P.Rf += 0.5 * cos(t * 42); }
     const sit = -(h.hipY - h.seat); mix(P, { y: sit, z: -0.55, hx: -0.12, sx: 0.22, cx: 0.28, nx: 0.1, Lf: 0.15, Lo: 0.6, Lb: 0.3, Lc: 0.1, Rf: 0.45, Ro: 0.75, Rb: 0.5, lz: h.leg * 1.35 - 0.55, lx: 0.4, ly: -0.05, lp: -1.15, rz: h.leg * 1.35 - 0.55, rx: -0.4, ry: -0.05, rp: -1.15, ip: 0.2, trk: 0, mo: 0.45, gr: 0 }, b); P.y += 0.22 * k * abs(sin((t - 0.55) * 16)); P.sq = 0.1 * k; P.nz += 0.22 * sin(n) * w; P.nx += 0.12 * cos(n) * w; P.cz += 0.05 * sin(n) * w;
   },
-  phone(P, h) { breathe(P, h); const g = sin(h.time * 2.6) * S(-0.2, 0.6, sin(h.time * 0.9)); mix(P, { Lf: 0.5, Lo: 0.95, Lb: 2.35, Lt: -0.75, Lc: 0.85, nz: 0.14, ny: 0.1, cx: -0.02, trk: 0.4 }, 1); P.Rf += 0.35 + 0.4 * g; P.Rb += 0.25 * g; P.Ro += 0.12; P.mo = 0.35 + 0.35 * sin(h.time * 11) * sin(h.time * 3.1); P.x += 0.1 * sin(h.time * 0.9); },
+  phone(P, h) { breathe(P, h); const g = sin(h.time * 2.6) * S(-0.2, 0.6, sin(h.time * 0.9)); P.Lf = 0.3; P.Lo = h.earO; P.Lb = h.earB; P.Lt = 1.25; mix(P, { Lc: 0.85, nz: 0.14, ny: 0.1, cx: -0.02, trk: 0.4 }, 1); P.Rf += 0.35 + 0.4 * g; P.Rb += 0.25 * g; P.Ro += 0.12; P.mo = 0.35 + 0.35 * sin(h.time * 11) * sin(h.time * 3.1); P.x += 0.1 * sin(h.time * 0.9); },
 };
 /** seconds to blend INTO each anim: telegraphs ease in, strikes snap. */
 export const FADE = { slam: 0.03, throw: 0.03, sweep: 0.03, stomp: 0.03, spray: 0.08, charge: 0.12, hurt: 0.05, defeat: 0.08, panic: 0.14, windup_slam: 0.1, windup_throw: 0.1, windup_sweep: 0.1, windup_stomp: 0.1, windup_spray: 0.1, windup_charge: 0.12, grab: 0.16, idle: 0.28, walk: 0.25, run: 0.2, look: 0.32, stunned: 0.2, phone: 0.3, summon: 0.1 };

@@ -45,7 +45,7 @@ class Hazard {
 export class Room {
   constructor(g, stage, house, i, def, ox) {
     this.g = g; this.stage = stage; this.house = house; this.i = i; this.def = def; this.ox = ox; this.w = def.w; this.boxes = []; this.grp = new THREE.Group(); this.lights = []; this.ticks = []; this.ent = { enemies: [], humans: [], breakables: [], hazards: [], foods: [], wires: [] }; this.kind = def.objective.kind; this.golden = null; this.tipI = 0;
-    this.grp.add(buildRoomShell(house, def, { w: def.w, index: i }).root); this.grp.position.x = ox; const T = 0.6;
+    this.shell = buildRoomShell(house, def, { w: def.w, index: i }); this.grp.add(this.shell.root); this.grp.position.x = ox; const T = 0.6;
     const B = (x0, y0, z0, x1, y1, z1, e) => { const b = mkBox([ox + x0, y0, z0], [ox + x1, y1, z1], e); this.boxes.push(b); return b; };
     B(-T / 2, 0, -8, T / 2, 11, -2, { door: true }); B(-T / 2, 0, 2, T / 2, 11, 8, { door: true }); B(-T / 2, 4, -2, T / 2, 11, 2, { door: true });
     this.gate = createGate(); this.gate.root.position.set(ox + def.w, 0, 0); this.gateBox = B(def.w - 0.4, 0, -2, def.w + 0.4, 11, 2, { door: true }); this.gateO = 0; g.scene.add(this.gate.root);
@@ -81,7 +81,7 @@ export class Room {
     if (this.kind !== 'boss') { this.nest.update(dt); if (this.done && !this.built) { this.glow?.tick(g.time); if (this.glow) this.glow.mesh.scale.setScalar(3 + Math.sin(g.time * 4) * 0.4); if (Math.random() < dt * 8) g.fx.add({ x: this.np.x + rnd(-0.9, 0.9), y: 0.2, z: this.np.z + rnd(-0.6, 0.6), vy: 2.4, kind: 'spark', color: '#ffe27a', size: 0.5, life: 0.9, drag: 0 }); if (g.pl.st === 'move' && g.pl.grounded && !g.pl.rush && Math.hypot(p.x - this.np.x, p.z - this.np.z) < 1.5 && p.y < 1) g.buildNest(this); } }
   }
   open(dt) { if (this.built && this.gateO < 1) { this.gateO = Math.min(1, this.gateO + dt * 1.4); this.gate.set(this.gateO); if (this.gateO > 0.35) this.gateBox.off = true; } }
-  dispose() { this.clear(); this.glow?.remove(); for (const o of [this.grp, this.gate.root, this.nest.root]) this.g.scene.remove(o); }
+  dispose() { this.clear(); this.glow?.remove(); this.shell.dispose?.(); for (const o of [this.grp, this.gate.root, this.nest.root]) this.g.scene.remove(o); }
 }
 export class Stage {
   constructor(g, house, data) { this.g = g; this.house = house; this.data = data; this.rooms = []; this.crumbs = new Crumbs(g.scene); this.len = 0; }

@@ -57,7 +57,7 @@ export class Body extends Kit {
     for (const [z, l] of [[0.17, 0.93], [0, 1.05], [-0.165, 0.9]]) { b.push({ s: 'limb', a: [X(0.02), y(-0.41), z * h], b: [X(0.02), y(-0.41 - 0.2 * l), z * 1.04 * h], r: 0.1 * h, r2: 0.098 * h, bone: 'fingL', k: 0.035 }, { s: 'limb', a: [X(0.02), y(-0.41 - 0.22 * l), z * 1.04 * h], b: [X(-0.02), y(-0.41 - 0.38 * l), z * 1.05 * h], r: 0.098 * h, r2: 0.085 * h, bone: 'tipL', k: 0.03 }); }
     b.push({ s: 'limb', a: [X(-0.03), y(-0.18), 0.17 * h], b: [X(-0.07), y(-0.4), 0.36 * h], r: 0.105 * h, r2: 0.09 * h, bone: 'thumbL', k: 0.06 });
     this.sculpt(b, { cell: 0.066 * h ** 0.5, k: 0.05, color, m, mir: 1 });
-    if (cuff) this.cyl([x, w - 0.02, 0], d.fa * 0.95, 0.42, { r2: d.fa * 1.32, color, m, bone: 'foreL', mir: 1, bevel: 0.05 });
+    if (cuff) this.cyl([x, w - 0.02, 0], d.fa * 0.92 + 0.07, 0.42, { r2: d.fa * 1.25 + 0.07, color, m, bone: 'foreL', mir: 1, bevel: 0.05 });
   }
   // ---- legs. o: {color, len: 2 long | 1.4 capri | 1 shorts | 0 bare, skin, r, flare, cuff, sock}
   legs(o) {
@@ -77,7 +77,7 @@ export class Body extends Kit {
     const d = this.d, x = d.lx, w = (o.w || 0.33), l = o.l || 1, zt = 0.52 * l, zh = -0.16 * l, sole = o.sole || '#2a211c', m = o.m || (kind === 'slipper' ? M.cloth : M.leather);
     const floor = { s: 'box', op: 'cut', p: [x, -0.88, 0], size: [4, 2, 4], round: 0.02, k: 0.03, bone: 'footL' }, B = (b) => ({ bone: 'footL', ...b }), S = (b, e = {}) => this.sculpt(b.map(B), { cell: 0.095, k: 0.12, color: o.color, m, mir: 1, ...e });
     const last = [{ s: 'limb', a: [x, 0.3, zh], b: [x + 0.02, 0.24, zt], r: w * 0.86, r2: w * 0.92 }, { p: [x + 0.02, 0.26, zt], r: [w * 1.1, 0.3, w * 1.12] }];
-    if (kind === 'boot' || kind === 'wellie') S([...last, { s: 'limb', a: [x, 0.35, -0.05], b: [x, o.top || 0.95, -0.02], r: d.sn + 0.07, r2: d.sn + 0.19, bone: 'shinL' }, { s: 'box', op: 'cut', p: [x, (o.top || 0.95) + 1.04, 0], size: [2, 2, 2], round: 0.02, k: 0.04 }, floor]), this.torus([x, (o.top || 0.95) + 0.02, -0.02], d.sn + 0.18, 0.05, { color: o.trim || o.color, m, mir: 1, bone: 'shinL', rot: [1.5708, 0, 0], sides: 6, seg: 16 });
+    if (kind === 'boot' || kind === 'wellie') S([...last, { s: 'limb', a: [x, 0.35, -0.05], b: [x, o.top || 0.95, -0.02], r: d.sn + 0.1, r2: d.sn + 0.21, bone: 'shinL' }, { s: 'box', op: 'cut', p: [x, (o.top || 0.95) + 1.04, 0], size: [2, 2, 2], round: 0.02, k: 0.04 }, floor]), this.torus([x, (o.top || 0.95) + 0.02, -0.02], d.sn + 0.2, 0.05, { color: o.trim || o.color, m, mir: 1, bone: 'shinL', rot: [1.5708, 0, 0], sides: 6, seg: 16 });
     else if (kind === 'slipper') { S([...last, floor, { s: 'box', op: 'cut', p: [x, 1.36, zh - 0.05], size: [2, 2, 0.75], k: 0.06 }]); this.torus([x, 0.36, 0.17], w * 0.85, 0.11, { color: o.trim || '#fff4ea', rot: [1.15, 0, 0], mir: 1, bone: 'footL', s: [1, 1.1, 1], sides: 7, seg: 16 }); }
     else if (kind === 'heel') { S([{ s: 'limb', a: [x, 0.34, -0.12], b: [x + 0.02, 0.18, 0.5 * l], r: w * 0.74, r2: w * 0.62 }, { p: [x + 0.03, 0.15, 0.62 * l], r: [w * 0.62, 0.15, 0.3] }, { ...floor, p: [x, -0.95, 0] }, { s: 'box', op: 'cut', p: [x, 1.4, 0.0], size: [w, 2, 0.5], round: 0.1, k: 0.05 }]); this.cyl([x, 0, -0.2], 0.09, 0.3, { r2: 0.17, color: sole, mir: 1, bone: 'footL' }); return; }
     else S([...last, { s: 'limb', a: [x, 0.35, -0.06], b: [x, 0.5, -0.06], r: w * 0.72, r2: w * 0.75 }, { s: 'box', op: 'cut', p: [x, 1.55, 0], size: [2, 2, 2], round: 0.02, k: 0.04 }, floor]);

@@ -5,11 +5,11 @@ let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return see
 
 // ---------- sample generators: (Float32Array filler) ----------
 function pluck(sr, f, secs, { bright = 0.5, decay = 0.996, body = 0 }) { // Karplus-Strong
-  const N = Math.max(2, Math.round(sr / f - 0.5)), out = new Float32Array(Math.floor(sr * secs)), d = new Float32Array(N); let lp = 0, l2 = 0;
-  for (let i = -20; i < N; i++) { lp += (rnd() - lp) * bright; l2 += (lp - l2) * bright; if (i >= 0) d[i] = l2; }
+  const N = Math.max(2, Math.round(sr / f + 0.5)), out = new Float32Array(Math.floor(sr * secs)), d = new Float32Array(N); const w = Float32Array.from(d, rnd); let lp = 0, l2 = 0;
+  for (let i = 0; i < N * 3; i++) { lp += (w[i % N] - lp) * bright; l2 += (lp - l2) * bright; d[i % N] = l2; } // filtered in a circle, so the loop has no seam
   let mean = 0; for (let i = 0; i < N; i++) mean += d[i] / N; let pk = 0; for (let i = 0; i < N; i++) { d[i] -= mean; pk = Math.max(pk, Math.abs(d[i])); }
   for (let i = 0, p = 0; i < out.length; i++) { const n = (p + 1) % N, y = d[p] / pk; d[p] = (d[p] + d[n]) * 0.5 * decay; out[i] = y * Math.min(1, i / (sr * 0.003)) + (body ? body * Math.sin(TAU * f * i / sr) * Math.exp(-i / (sr * 0.22)) : 0); p = n; }
-  return { out, f: sr / (N + 0.5) };
+  return { out, f: sr / (N - 0.5) };
 }
 const modal = (sr, f, secs, parts, tick = 0) => { const out = new Float32Array(Math.floor(sr * secs)); for (const [r, a, t] of parts) { if (f * r > sr * 0.45) continue; const w = TAU * f * r / sr; for (let i = 0; i < out.length; i++) out[i] += a * Math.sin(w * i) * Math.exp(-i / (sr * t)); } if (tick) for (let i = 0; i < sr * 0.006; i++) out[i] += rnd() * tick * (1 - i / (sr * 0.006)); return { out, f }; };
 const noise = (sr, secs, fn) => { const out = new Float32Array(Math.floor(sr * secs)); fn(out, sr); return { out, f: 0 }; };
@@ -49,7 +49,7 @@ const LIVE = {
   whistle: { h: [1, 0.06, 0.02], a: 0.04, r: 0.07, cut: 6000, track: 1, vib: 22, scoop: -90, breath: 0.03 },
 };
 /** Per-voice trim so that parts can be written with velocities around 1 */
-const TRIM = { pizz: 0.62, guitar: 0.34, harp: 0.36, marimba: 0.36, xylo: 0.3, box: 0.3, vibes: 0.3, clar: 0.2, bassoon: 0.19, kazoo: 0.105, acc: 0.075, mute: 0.085, brass: 0.115, tuba: 0.3, strings: 0.05, trem: 0.05, choir: 0.075, whistle: 0.12, kick: 0.6, tom: 0.45, timp: 0.6, snare: 0.32, brush: 0.4, swish: 0.4, hat: 0.2, shaker: 0.24, ride: 0.26, tamb: 0.26, crash: 0.2, wood: 0.22, wood2: 0.24, rim: 0.34, snap: 0.4, ding: 0.14 };
+const TRIM = { pizz: 0.297, guitar: 0.163, harp: 0.279, marimba: 0.161, xylo: 0.255, box: 0.177, vibes: 0.15, clar: 0.14, bassoon: 0.223, kazoo: 0.129, acc: 0.102, mute: 0.0987, brass: 0.14, tuba: 0.21, strings: 0.0494, trem: 0.0512, choir: 0.0335, whistle: 0.0931, kick: 0.435, tom: 0.311, timp: 0.291, snare: 0.372, brush: 0.753, swish: 0.217, hat: 0.583, shaker: 0.676, ride: 0.376, tamb: 0.531, crash: 0.303, wood: 0.189, wood2: 0.197, rim: 0.356, snap: 0.414, ding: 0.118 };
 
 export class Synth {
   constructor(ctx, dest = ctx.destination) {

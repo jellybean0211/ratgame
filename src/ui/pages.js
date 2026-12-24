@@ -13,7 +13,7 @@ export const caps = (list) => list.map((k) => `<kbd class="${k.length > 1 ? 'wid
 const PADS = { gulp: 'gulp', jump: 'jump', swallow: 'swallow', dodge: 'dodge', pause: 'pause' };
 export const capsFor = (action) => (device.kind === 'touch' && PADS[action] ? `<kbd class="tb tb-${action}" role="img" aria-label="${action}">${icon(PADS[action])}</kbd>` : caps(KEYS[action]?.[device.kind] || [action]));
 /** Turns key names inside a sentence into key caps, translated to the device in use: "Hold J to gulp" */
-export const keyed = (text) => esc(text).replace(/\b(WASD|Arrows|Space|Shift|Ctrl|Esc|[JKELCP])\b(?!&#|')/g, (m, k) => (device.kind === 'keyboard' ? caps([k]) : capsFor(WORD[k])));
+export const keyed = (text) => esc(text).replace(/\[(\w+)\]/g, '$1').replace(/\b(WASD|Arrows|Space|Shift|Ctrl|Esc|[JKELCP])\b(?!&#|')/g, (m, k) => (device.kind === 'keyboard' ? caps([k]) : capsFor(WORD[k])));
 
 const step = (ic, head, body, cls = '') => `<div class="step ${cls}"><div class="step-i">${ic}</div><div><h3>${head}</h3><p>${body}</p></div></div>`;
 const row = (a, name, note) => `<li><span class="kc">${capsFor(a)}</span><span><b>${name}</b><small>${note}</small></span></li>`;
@@ -35,6 +35,6 @@ export const AFTER = { // where the neighbours ended up
 const time = (s = 0) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export { time as fmtTime };
 export const credits = (s) => `<div class="cr-in"><div class="cr-top">${icon('ratCheese')}<div class="cr-h">${cut('The street is yours')}</div><p>Twenty houses. A hundred nests. One very full rat.</p></div>
-  <dl class="cr-stats">${[['clock', 'Time on the prowl', time(s.time)], ['crumb', 'Cheese eaten', (s.cheese ?? 0).toLocaleString()], ['golden', 'Golden wedges', `${s.golden ?? 0}/${s.goldenTotal ?? 100}`], ['colony', 'Family members', (s.colony ?? 0).toLocaleString()], ['caught', 'Times caught', s.caught ?? 0]].map(([i, n, v]) => `<div class="paper pB">${icon(i)}<dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>
+  <dl class="cr-stats">${[['clock', 'Time on the prowl', time(s.time)], ['crumb', 'Cheese eaten', (s.cheese ?? 0).toLocaleString()], ['golden', 'Golden wedges', `${s.golden ?? 0}/${s.goldenTotal ?? 100}`], ['colony', 'Family members', (s.colony ?? 0).toLocaleString()], ['caught', 'Times caught', s.caught ?? 0], ...(s.scares != null ? [['scream', 'Humans scared off', s.scares]] : [])].map(([i, n, v]) => `<div class="paper pB">${icon(i)}<dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>
   <h3>Where are they now?</h3><ul class="cr-cast">${HOUSES.map((x) => `<li><b>${esc(x.ownerName)}</b><span>${esc(AFTER[x.owner] || 'Never spoke of it again')}</span></li>`).join('')}</ul>
   <h3>And the pests?</h3><p>They were here first. They would like everyone to know that.</p><div class="cr-end">${cut('The end')}${icon('crumb')}</div></div>`;

@@ -124,7 +124,7 @@ export class Kit {
   }
   // --- soft sculpts. o: {cell,k,color(default),m,pat,c2,mir,skirt}
   sculpt(blobs, o = {}) {
-    const geo = sculpt(blobs.map((b) => ({ color: o.color, bone: o.bone, ...b })), { cell: (o.cell ?? 0.1) * (o.fixed ? 1 : this.d.res || 1), k: o.k ?? 0.12, bones: this.ix }); if (globalThis.KITSTAT) geo.userData.k = 'sc' + (o.cell ?? 0.1).toFixed(3) + (o.mir ? 'm' : '') + (o.tag || '');
+    const geo = sculpt(blobs.map((b) => ({ color: o.color, bone: o.bone, ...b })), { cell: (o.cell ?? 0.1) * (o.fixed ? 1 : this.d.res || 1), k: o.k ?? 0.12, bones: this.ix });
     const so = o.mir ? null : solidOf(blobs, o.bone); geo.userData.grp = so?.grp ?? (blobs.every((b) => GROUP[b.bone || o.bone]) ? GROUP[blobs[0].bone || o.bone] : 0); if (so) (this.solids ||= []).push({ ...so, geo });
     this.push(geo, { ...o, color: null }); return geo;
   }
@@ -201,9 +201,9 @@ export class Kit {
   /** Skirt / coat tails: rings = [[y, rx, rz, z?],...] top→hem. o: {ripple,waves,open(front gap angle),n} swings with the legs */
   skirt(rings, o = {}) {
     const n = o.n || 36, L = rings.length, open = o.open || 0, all = [...rings], hem = rings[L - 1], t = o.thick ?? 0.07; all.push([hem[0] + 0.02 * Math.sign(rings[0][0] - hem[0]), hem[1] - t, hem[2] - t, hem[3]]); // then a lining back up inside
-    for (let a = L - 2; a >= 0; a--) { const A = rings[a + 1], Q = rings[a], f = open ? 1 : Math.min(1, 0.35 * Math.abs(rings[0][0] - hem[0]) / Math.abs(Q[0] - A[0])), l = (k) => (A[k] || 0) + ((Q[k] || 0) - (A[k] || 0)) * f; all.push([l(0), l(1) - t * 1.6, l(2) - t * 1.6, l(3)]); if (!open) break; }
+    for (let a = L - 2; a >= 0; a--) { const A = rings[a + 1], Q = rings[a], f = a ? 1 : 0.8, l = (k) => (A[k] || 0) + ((Q[k] || 0) - (A[k] || 0)) * f; all.push([l(0), l(1) - t * 1.6, l(2) - t * 1.6, l(3)]); }
     const nn = open ? n + 3 : n, g = gridGeo(nn, all.length, (i0, j, out) => {
-      const i = open ? Math.max(0, Math.min(n, i0 - 1)) : i0, lip = i !== i0 - 1 && open ? t : 0, th = open ? open / 2 + (6.2832 - open) * i / n : i / n * 6.2832, q = all[j], f = (j < L ? j / (L - 1) : (all.length - 1 - j) / Math.max(1, all.length - 1 - L) * (open ? 1 : 0.6) + (open ? 0 : 0.4)) ** 1.6, w = 1 + (o.ripple || 0) * f * Math.sin(th * (o.waves || 9) + 1);
+      const i = open ? Math.max(0, Math.min(n, i0 - 1)) : i0, lip = i !== i0 - 1 && open ? t : 0, th = open ? open / 2 + (6.2832 - open) * i / n : i / n * 6.2832, q = all[j], f = (j < L ? j / (L - 1) : (all.length - 1 - j) / Math.max(1, all.length - 1 - L) ) ** 1.6, w = 1 + (o.ripple || 0) * f * Math.sin(th * (o.waves || 9) + 1);
       out[0] = Math.sin(th) * (q[1] * w - lip); out[1] = q[0] + (o.yf ? o.yf(th) * f : 0); out[2] = Math.cos(th) * (q[2] * w - lip) + (q[3] || 0);
     }, !open);
     const p = g.attributes.position.array, m = g.attributes.normal.array, k = (n / 4 | 0) * 3 + g.attributes.position.count / all.length * 3; if (p[k] * m[k] + p[k + 2] * m[k + 2] < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const c = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = c; } for (let i = 0; i < m.length; i++) m[i] = -m[i]; }
@@ -218,7 +218,6 @@ export class Kit {
       for (let i = 0; i < n; i++) for (let k = 0; k < sol.length; k++) if (depth(sol[k].cs, p[i * 3] * side, p[i * 3 + 1], p[i * 3 + 2]) < -0.055) { hid[i] = 1; break; }
       return ix.filter((_, i) => { const t = i - i % 3; return !(hid[ix[t]] && hid[ix[t + 1]] && hid[ix[t + 2]]); });
     });
-    if (globalThis.KITSTAT) { const r = {}; for (const [g, o] of this.ch) { const k = g.userData.k || 'prim'; r[k] = (r[k] || 0) + kept[this.ch.findIndex((c) => c[0] === g)].length / 3 | 0; } console.log(JSON.stringify(r)); }
     let nv = 0, ni = 0; this.ch.forEach(([g], i) => { nv += g.attributes.position.count; ni += kept[i].length; });
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), C2 = new Float32Array(nv * 3), RM = new Float32Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), SI = skinned && new Uint8Array(nv * 4), SW = skinned && new Float32Array(nv * 4);
     let v = 0, t = 0, ci = 0; const col = new THREE.Color(), col2 = new THREE.Color();
@@ -231,8 +230,9 @@ export class Kit {
         rich(c ? c[b] : col.r, c ? c[b + 1] : col.g, c ? c[b + 2] : col.b, ao, C, a); if (o.c2) rich(col2.r, col2.g, col2.b, ao, C2, a);
         RM[w] = m[0]; RM[w + 1] = m[1]; RM[w + 2] = m[2]; RM[w + 3] = o.pat || 0;
         if (!skinned) continue;
-        const sway = (sk) => {
-          const [y0, y1, fo] = sk, k = Math.max(0, Math.min(1, (y0 - p[b + 1]) / (y0 - y1))) * fo, x = Math.max(0, Math.min(1, P[a] / 0.7 + 0.5)); SI[w] = this.ix.hips; SI[w + 1] = this.ix.legL; SI[w + 2] = this.ix.legR; SW[w] = 1 - k; SW[w + 1] = k * x; SW[w + 2] = k * (1 - x);
+        const sway = ([y0, , fo]) => { // hips → thigh by the knee → shin by the hem; front follows the knees most
+          const y = p[b + 1], f = this.rig.shinL.p[1], e = this.d.ank, k0 = Math.max(0, Math.min(1, (y0 - y) / (y0 - f))), k = k0 * k0 * (3 - 2 * k0) * fo * (p[b + 2] > 0 ? 1 : 0.8), sh = Math.max(0, Math.min(1, (f + 0.15 - y) / (f - e))) * 0.8, x = Math.max(0, Math.min(1, P[a] / 0.8 + 0.5)), xx = x * x * (3 - 2 * x), side2 = xx > 0.5;
+          SI[w] = this.ix.hips; SI[w + 1] = this.ix.legL; SI[w + 2] = this.ix.legR; SI[w + 3] = side2 ? this.ix.shinL : this.ix.shinR; const sm = Math.abs(xx - 0.5) * 2 * sh; SW[w] = 1 - k; SW[w + 1] = k * xx * (side2 ? 1 - sm : 1); SW[w + 2] = k * (1 - xx) * (side2 ? 1 : 1 - sm); SW[w + 3] = k * (side2 ? xx : 1 - xx) * sm;
         };
         if (o.skirt) sway(o.skirt);
         else if (o.near) { // borrow weights from the closest cloth vertex underneath

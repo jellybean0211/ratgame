@@ -9,10 +9,11 @@ const DEF = {
     K.cyl([0, 0.32, 0], 0.235, 1.3, { color: '#e0ab6e', bevel: 0.09, m: M.leather }); K.cyl([0, 0.2, 0], 0.08, 0.2, { color: '#a8492f' }); K.cyl([0, 1.6, 0], 0.08, 0.12, { color: '#a8492f' });
     K.tube([[0, -0.3, 0], [0, -0.05, 0], [0, 0.22, 0]], [0.12, 0.09, 0.11], { color: '#c8553a', m: M.leather }); K.tube([[0, 1.7, 0], [0, 1.85, 0], [0, 2.12, 0]], [0.11, 0.09, 0.12], { color: '#c8553a', m: M.leather });
   } },
-  slipper: { tip: [0, 1.6, 0], build(K) {
-    K.prim(new THREE.CapsuleGeometry(0.34, 1.05, 6, 16).scale(1, 1, 0.24), { p: [0, 0.72, -0.05], color: '#e8c48c', m: M.rubber }); K.prim(new THREE.CapsuleGeometry(0.31, 1.03, 6, 16).scale(1, 1, 0.2), { p: [0, 0.72, 0.03], color: '#f7ead2' });
-    K.sculpt([{ p: [0, 1.12, 0.02], r: [0.39, 0.62, 0.42] }, { s: 'box', op: 'cut', p: [0, 1, -0.53], size: [3, 3, 1], k: 0.03 }, { s: 'box', op: 'cut', p: [0, 0.38, 0.3], size: [3, 0.9, 3], rot: [-0.35, 0, 0], k: 0.05 }], { color: '#c23f2c', c2: '#f3c06a', pat: PAT.plaid, cell: 0.07 });
-    K.tube([[-0.36, 0.88, 0.02], [-0.27, 0.86, 0.3], [0, 0.87, 0.44], [0.27, 0.86, 0.3], [0.36, 0.88, 0.02]], 0.085, { color: '#fff6e2', sides: 6, n: 10 });
+  slipper: { tip: [0, 1.62, 0], build(K) { // sole faces the victim
+    const bean = (g, o) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (y > 0 ? 1.12 : 0.92 - 0.1 * Math.cos(y * 6))); } g.computeVertexNormals(); K.prim(g, o); };
+    bean(new THREE.CapsuleGeometry(0.35, 1.05, 6, 18).scale(1, 1, 0.22), { p: [0, 0.72, 0.06], color: '#f3dba4', m: M.rubber }); bean(new THREE.CapsuleGeometry(0.27, 1.0, 5, 18).scale(1, 1, 0.12), { p: [0, 0.72, 0.115], color: '#d9a55c', c2: '#a8743a', pat: PAT.rib, m: M.rubber });
+    K.sculpt([{ p: [0, 1.1, -0.04], r: [0.42, 0.6, 0.4] }, { s: 'box', op: 'cut', p: [0, 1, 0.5], size: [3, 3, 1], k: 0.03 }, { s: 'box', op: 'cut', p: [0, 0.25, -0.3], size: [3, 0.9, 3], rot: [0.35, 0, 0], k: 0.05 }], { color: '#d2432b', cell: 0.07 });
+    K.tube([[-0.4, 0.7, -0.02], [-0.32, 0.74, -0.26], [0, 0.82, -0.38], [0.32, 0.74, -0.26], [0.4, 0.7, -0.02]], 0.1, { color: '#fff6e2', sides: 6, n: 10 });
   } },
   baguette: { tip: [0, 2.2, 0], build(K) {
     K.tube([[0, -0.5, 0.02], [0, 0.4, 0], [0.02, 1.4, 0], [0, 2.3, 0.05]], [0.14, 0.23, 0.25, 0.13], { color: '#d58f3f', m: M.leather, sides: 12, n: 14 });

@@ -31,7 +31,7 @@ export class Player {
 function ramp(p, v, t, secs) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + secs); }
 
 const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-let ctx = null, syn = null, cur = null, want = null, muted = false, timer = 0; const vol = { music: 0.7, sfx: 0.8 }, last = {}, loops = {}, AHEAD = 0.22, curve = (x) => Math.min(1, Math.max(0, x)) ** 1.6 * 1.25;
+let ctx = null, syn = null, cur = null, want = null, muted = false, timer = 0; const vol = { music: 0.7, sfx: 0.8 }, last = {}, loops = {}, AHEAD = 0.22, GAP = { upgrade: 1.2, spotted: 0.6, crumb: 0.035, footstep_big: 0.09, steam: 0.12, laser: 0.12, enemy_defeat: 0.05 }, curve = (x, top) => Math.min(1, Math.max(0, x)) ** 1.6 * top, MUS = 0.62, FX = 1.3; // fader curve and full-volume gains
 const guard = (f) => (...a) => { try { return f(...a); } catch (e) { console.warn('audio:', e.message); } };
 const beat = guard(() => { if (ctx.state === 'running' && cur) { if (cur.t0 + 0.5 < ctx.currentTime && !cur.i && !cur.loops) cur.t0 = ctx.currentTime + 0.05; cur.advance(ctx.currentTime + AHEAD); } });
 function begin() { if (cur) cur.fade(cur.name === want.track ? 0.05 : want.track === 'boss' || want.track === 'finalboss' || want.track === 'victory' ? 0.25 : 0.7); cur = want?.track ? new Player(syn, want.track, ctx.currentTime + (want.track === 'victory' ? 0.06 : 0.12), want.intensity) : null; if (cur) beat(); }
@@ -40,7 +40,7 @@ export const audio = {
   get ready() { return !!ctx; },
   init: guard(() => {
     if (!AC) return; if (ctx) { if (ctx.state !== 'running' && !document.hidden) ctx.resume(); return; }
-    ctx = new AC({ latencyHint: 'interactive' }); syn = new Synth(ctx); syn.music.gain.value = curve(vol.music); syn.fx.gain.value = curve(vol.sfx); if (muted) syn.master.gain.value = 0; ctx.resume?.();
+    ctx = new AC({ latencyHint: 'interactive' }); syn = new Synth(ctx); syn.music.gain.value = curve(vol.music, MUS); syn.fx.gain.value = curve(vol.sfx, FX); if (muted) syn.master.gain.value = 0; ctx.resume?.();
     document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); }); timer = setInterval(beat, 45); void timer; if (want?.track) begin();
   }),
   music: guard((track, { intensity = 0, restart = false } = {}) => {
@@ -48,19 +48,19 @@ export const audio = {
     want = { track, intensity }; if (!ctx) return; if (!track) { cur?.fade(0.6); cur = null; } else begin();
   }),
   sfx: guard((name, { vol: v = 1, pitch = 1, pan = 0 } = {}) => {
-    if (!ctx || ctx.state !== 'running' || document.hidden) return; const t = ctx.currentTime, lp = /^(.*)_(on|off)$/.exec(name);
+    if (!ctx || !(v > 0) || ctx.state !== 'running' || document.hidden) return; const t = ctx.currentTime, lp = /^(.*)_(on|off)$/.exec(name);
     if (lp && LOOPS[lp[1]]) { const k = lp[1]; if (loops[k]) { loops[k](t); loops[k] = null; } if (lp[2] === 'on') { const g = syn.gain(v, syn.fx); loops[k] = LOOPS[k](syn, t, g); } return; }
-    const f = SFX[name]; if (!f || t - (last[name] ?? -1) < 0.028) return; last[name] = t; const g = syn.gain(v); let out = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(syn.fx); setTimeout(() => out.disconnect(), 3500);
+    const f = SFX[name]; if (!f || t - (last[name] ?? -1) < (GAP[name] ?? 0.028)) return; last[name] = t; const g = syn.gain(v); let out = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(syn.fx); setTimeout(() => out.disconnect(), 3500);
     f(kit(syn, t + 0.002, { pitch: Math.max(0.2, Math.min(4, pitch)) }, g));
   }),
-  setVolume: guard((o = {}) => { for (const k of ['music', 'sfx']) if (o[k] != null) vol[k] = +o[k]; if (!ctx) return; ramp(syn.music.gain, curve(vol.music), ctx.currentTime, 0.06); ramp(syn.fx.gain, curve(vol.sfx), ctx.currentTime, 0.06); }),
+  setVolume: guard((o = {}) => { for (const k of ['music', 'sfx']) if (o[k] != null) vol[k] = +o[k]; if (!ctx) return; ramp(syn.music.gain, curve(vol.music, MUS), ctx.currentTime, 0.06); ramp(syn.fx.gain, curve(vol.sfx, FX), ctx.currentTime, 0.06); }),
   mute: guard((b) => { muted = !!b; if (ctx) ramp(syn.master.gain, muted ? 0 : 0.8, ctx.currentTime, 0.08); }),
   duck: guard((secs = 0.9, to = 0.35) => { if (!ctx) return; const t = ctx.currentTime, p = syn.duckG.gain; ramp(p, to, t, 0.06); p.setValueAtTime(to, t + 0.06 + secs); p.linearRampToValueAtTime(1, t + 0.06 + secs + 0.6); }),
 };
 export default audio;
 /** Offline render for tests: what = {track, intensity, secs} or {sfx, pitch, secs, hold} -> AudioBuffer */
 export async function render({ track, intensity = 0, from = 0, secs = 20, sfx, pitch = 1, hold = 0.6, rate = 44100, only }) {
-  const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), s = new Synth(c); s.music.gain.value = curve(0.7); s.fx.gain.value = curve(0.8);
+  const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), s = new Synth(c); s.music.gain.value = curve(0.7, MUS); s.fx.gain.value = curve(0.8, FX);
   if (track) { const p = new Player(s, track, -from + 0.05, intensity); if (only) { const all = p.song.ev; p.song = { ...p.song, ev: all.filter((e) => only.includes(e.v)) }; } p.advance(secs); } else { const L = LOOPS[sfx]; if (L) L(s, 0.01, s.fx)(hold); else SFX[sfx](kit(s, 0.01, { pitch }, s.fx)); }
   return c.startRendering();
 }

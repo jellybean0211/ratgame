@@ -9,7 +9,7 @@ async function boot() {
   const gesture = () => audio.init(); addEventListener('pointerdown', gesture); addEventListener('keydown', gesture);
   const pause = (b) => { if (b && (game.mode !== 'play' || game.paused)) return; game.paused = b; ui.pause(b, b ? { house: game.house.name, room: game.room.def.name, objective: game.room.def.objective.text } : undefined); input._down.clear(); };
   game.onPause = () => pause(true); document.addEventListener('visibilitychange', () => { if (document.hidden && !q.has('bot')) pause(true); });
-  U.init(document.getElementById('ui'), { settings: game.settings, start: () => { U.hideTitle(); game.begin(true); }, continue: () => { U.hideTitle(); game.begin(false); }, resume: () => pause(false), restartRoom: () => { pause(false); game.ui.wipe(async () => game.respawn()); }, quit: () => { ui.pause(false); game.quit(); }, pause: () => pause(true), setting: (k, v) => game.setting(k, v), pickUpgrade() {}, advance() {} });
+  U.init(document.getElementById('ui'), { settings: game.settings, start: () => { U.hideTitle(); game.begin(true); }, continue: () => { U.hideTitle(); game.begin(false); }, resume: () => pause(false), restartRoom: () => { pause(false); game.wipe(async () => game.respawn()); }, quit: () => { ui.pause(false); game.quit(); }, pause: () => pause(true), setting: (k, v) => game.setting(k, v), pickUpgrade() {}, advance() {} });
   input.touch = U.touch; let last = performance.now(); prog(1); load.classList.add('gone'); setTimeout(() => load.remove(), 600);
   if (q.has('bot')) { const { runBot } = await import('./game/bot.js'); return runBot(game, q); }
   game.startTitle(); if (q.has('house')) { game.save.house = +q.get('house'); game.save.room = +(q.get('room') || 1) - 1; ui.hideTitle(); game.begin(false); }

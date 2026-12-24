@@ -94,6 +94,9 @@ export function createHuman(id) {
 
   // anim state
   const h = { S, time: 0, ph: 0, spd: 1, seed: id.length * 1.7 + id.charCodeAt(1) * 0.37, leg: (d.hipY - d.ank) / 1.55, hipY: d.hipY, seat: Math.max(0.55, d.pelvis[1] * 0.95 + 0.05), aim, left: !!spec.left };
+  { // hand-to-ear reach for the phone pose, solved once per body
+    const a = d.al[0], b2 = d.al[1] + 0.35 * d.hand, dx = d.hs * 1.12 - d.shX, dy = d.headY - d.shY - 0.1, D = clamp(Math.hypot(dx, dy), abs(a - b2) + 0.05, a + b2 - 0.05); h.earO = Math.atan2(dx, -dy) - Math.acos(clamp((a * a + D * D - b2 * b2) / (2 * a * D), -1, 1)); h.earB = PI - Math.acos(clamp((a * a + b2 * b2 - D * D) / (2 * a * b2), -1, 1));
+  }
   const cur = pose(), from = pose(), tgt = pose(), l1 = (d.hipY - 0.05 - d.ank) / 2, legX = d.lx;
   let anim = '', fade = 1, fadeT = 0.2, mood = 'calm', blink = 1 + h.seed % 2, blinkV = 0, yaw = 0, pitch = 0, itemPop = 1, first = true;
   const face = { ...MOODS.calm }, goal = { ...MOODS.calm }, R = { lid: 0, lo: 0, by: 0, C: 0, ...spec.rest };
@@ -103,6 +106,10 @@ export function createHuman(id) {
     const a = bones['arm' + s], f = bones['fore' + s], w = bones['hand' + s]; q1.setFromAxisAngle(X, -P[s + 'f']); q2.setFromAxisAngle(Z, sg * P[s + 'o']); q3.setFromAxisAngle(Y, sg * P[s + 't']); a.quaternion.copy(q1).multiply(q2).multiply(q3);
     f.quaternion.setFromAxisAngle(X, -max(0, P[s + 'b'])); w.quaternion.setFromAxisAngle(X, -P[s + 'w']);
     const c = P[s + 'c']; bones['fing' + s].rotation.z = -sg * (0.12 + 1.35 * c); bones['tip' + s].rotation.z = -sg * (0.15 + 1.6 * c); bones['thumb' + s].rotation.set(-0.15 + 0.25 * c, 0, -sg * 0.75 * c);
+  };
+  const tiltTip = (y, W, n) => { // swing the item about the grip until its tip is at height y (root space)
+    let tilt = 0; const r0 = item.rotation.x;
+    for (let i = 0; i < n; i++) { v1.setFromMatrixPosition(item.matrixWorld); v2.copy(tip); item.localToWorld(v2); root.worldToLocal(v1); root.worldToLocal(v2); const hd = max(0.5 * sc, Math.hypot(v2.x - v1.x, v2.z - v1.z)); tilt = clamp(tilt + (v2.y - y) / hd, -1.9, 1.2); item.rotation.x = r0 + tilt * W; item.updateMatrixWorld(true); }
   };
   const setLeg = (s, sg, P) => { // two-bone IK in character space, knee forward
     const k = s === 'L' ? 'l' : 'r', H = bones.hips, leg = bones['leg' + s], fy = P[k + 'w'];
@@ -141,12 +148,13 @@ export function createHuman(id) {
       // --- contact: hips (then elbow) bring the fist low, then the item tilts until its tip kisses the floor
       inner.updateMatrixWorld(true);
       if (P.gnd > 0.01) {
-        const W = P.gnd, top = max(rest.hips.y - 0.3, hp.position.y), want = P.gh + 0.62; let bend = 0, tilt = 0;
+        const W = P.gnd, top = max(rest.hips.y - 0.3, hp.position.y), want = P.gh + 0.62; let bend = 0;
         for (let i = 0; i < 3; i++) {
           v1.setFromMatrixPosition(bones.fingR.matrixWorld); root.worldToLocal(v1); const e = v1.y / sc - want, y = clamp(hp.position.y - e * W, d.hipY * 0.42, top), rem = e + (y - hp.position.y); hp.position.y = y; bend = clamp(bend - rem * 0.8 * W, -0.1, 1.3); bones.foreR.quaternion.setFromAxisAngle(X, -max(0, P.Rb + bend)); hp.updateMatrixWorld(true);
         }
-        if (item.visible) for (let i = 0; i < 4; i++) { v1.setFromMatrixPosition(item.matrixWorld); v2.copy(tip); item.localToWorld(v2); root.worldToLocal(v1); root.worldToLocal(v2); const hd = max(0.5 * sc, Math.hypot(v2.x - v1.x, v2.z - v1.z)); tilt = clamp(tilt + (v2.y - (P.gh + 0.12) * sc) / hd, -1.9, 1.2); item.rotation.x = (aim ? 0 : P.ip) + tilt * W; item.updateMatrixWorld(true); }
+        if (item.visible) tiltTip((P.gh + 0.12) * sc, W, 4);
       }
+      if (item.visible) { v2.copy(tip); item.localToWorld(v2); root.worldToLocal(v2); if (v2.y < 0.09 * sc) tiltTip(0.1 * sc, 1, 5); } // never poke through the floor
       setLeg('L', 1, P); setLeg('R', -1, P);
 
       // --- secondary motion: ponytails, snakes, bellies

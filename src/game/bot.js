@@ -20,6 +20,7 @@ export class Bot {
     let n = this.path[this.i]; while (n && this.i < this.path.length && Math.hypot(n.x - p.x, n.z - p.z) < 0.36 && Math.abs(n.y - p.y) < 0.5 && pl.grounded) n = this.path[++this.i];
     const nn = this.path[this.i + 1]; const onC = n && (r.def.hazards || []).some((h) => h[0] === 'cushion' && Math.abs(h[1] + r.ox - n.x) < 1.3 && Math.abs(h[2] - n.z) < 1.3 && Math.abs((h[3]?.y || 0) - n.y) < 0.5); if (onC && nn && !pl.grounded && Math.hypot(n.x - p.x, n.z - p.z) < 1.2 && nn.y < n.y + 2.4) { n = nn; this.i++; } else if (n && nn && !pl.grounded && nn.y > n.y + 2.4 && Math.hypot(n.x - p.x, n.z - p.z) < 0.7 && p.y > n.y + 1) { n = nn; this.i++; this.jt = 3; this.air = true; }
     if (!n) { this.steer(G.x - p.x, G.z - p.z, G.stay ? 0.5 : 0); if (G.y > p.y + 0.9 && pl.grounded) this.jt = G.y > p.y + 2.2 ? 2 : 0.35; this.doJump(dt, G); return; }
+    if (pl.wall?.vx !== undefined && pl.grounded) this.jt = 0.4;
     // skip ahead along straight flat runs
     const prev = this.path[this.i - 1], dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz), up = n.y - p.y, gap = prev ? Math.hypot(n.x - prev.x, n.z - prev.z) : d; if (pl.full && up > 2 && this.n % 20 === 0) O.gulp = true; if (up > 0.45 && !(gap > 3)) { const b = prev || p; if (Math.hypot(b.x - p.x, b.z - p.z) > 0.3 && pl.grounded && this.jt <= 0 && Math.abs(b.y - p.y) < 0.4) this.steer(b.x - p.x, b.z - p.z, 0.1); else if (pl.grounded || p.y < n.y - 0.3) this.steer((b.x - p.x) * 1, (b.z - p.z) * 1, 0.1); else this.steer(dx, dz, 0.1); } else this.steer(dx, dz, 0.1);
     if (pl.grounded && this.jt <= 0 && (up > 0.36 || (gap > 0.8 && d > 0.5 && !(up < -0.3 && gap < 1.6)))) { this.jt = up > 1.9 || gap > 4 ? 3 : 0.35; } this.doJump(dt, n);
@@ -37,7 +38,7 @@ export class Bot {
     for (const s of g.shocks) { const d = Math.hypot(p.x - s.x, p.z - s.z) - s.r; if (d > 0 && d < 1.8 && pl.grounded) this.jt = 0.35; } if (!best) return; const f = Math.abs(angDiff(pl.face, Math.atan2(best.pos.x - p.x, best.pos.z - p.z)));
     this.lockF = () => { const dx = best.pos.x - p.x, dz = best.pos.z - p.z; const d = Math.hypot(dx, dz) || 1; O.x = dx / d * 0.5; O.z = dz / d * 0.5; }; queueMicrotask(() => {});
     if (pl.full) { if (pl.full.power && this.g.save.beaten % 3 === 0) O.action = this.n % 4 === 0; else if (f < 0.4) O.gulp = this.n % 4 === 0; else this.over = 0.1; } else if (pl.power) { if (bd < 3.4 && f < 0.6 || pl.power === 'lash' && bd < 3.4) O.gulp = pl.power === 'ember' ? true : this.n % 3 === 0; } else if (bd < 4.6 && best.pos.y - p.y < 1.8 && (f < 0.5 || pl.inh)) O.gulp = true;
-    if (G.foe || pl.inh) this.lockF();
+    if (best.fly && bd < 2.4 && !pl.inh) { const a = this.n * 0.004; O.x = Math.cos(a); O.z = Math.sin(a); return; } if (G.foe || pl.inh) this.lockF();
   }
   fight(dt) {
     const g = this.g, pl = g.pl, p = pl.pos, O = this.out, b = g.boss, r = g.room; const bx = b.pos.x - p.x, bz = b.pos.z - p.z, bd = Math.hypot(bx, bz) || 1, face = (x, z) => { const d = Math.hypot(x, z) || 1; O.x = x / d * 0.6; O.z = z / d * 0.6; }; let dodge = null;

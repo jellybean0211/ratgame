@@ -15,7 +15,7 @@ export class Player {
   reset(x, z, keep) { this.pos.set(x, 0, z); this.vel.set(0, 0, 0); this.st = 'move'; this.t = 0; this.face = Math.PI / 2; this.full = null; this.puffed = false; this.inv = 1; this.grounded = true; this.webbed = this.slow = 0; this.rush = 0; this.stopGulp(); this.stopEmber(); if (!keep) this.setPower(null, true); this.anim = 'idle'; this.m.root.visible = true; this.caughtBy = null; }
   fwd(d = 1) { return { x: Math.sin(this.face) * d, z: Math.cos(this.face) * d }; }
   play(a, t = 0.35) { this.anim1 = a; this.animD = t; this.animT = 0; }
-  setPower(p, quiet) { if (this.power === p) return; this.power = p; this.m.setPower(p); this.stopEmber(); if (!quiet) audio.sfx(p ? 'power_get' : 'power_lose'); }
+  setPower(p, quiet) { if (this.power === p) return; this.power = p; this.m.setPower(p); this.g.stamp?.(); this.stopEmber(); if (!quiet) audio.sfx(p ? 'power_get' : 'power_lose'); }
 
   // --- damage & capture ---
   hurt(dmg, from, o = {}) {
@@ -39,7 +39,7 @@ export class Player {
     const f = this.fwd();
     for (const e of g.gulpables()) {
       if (e.dead) continue; const c = { x: e.pos.x, y: e.pos.y + (e.h || 0.8) * 0.5, z: e.pos.z }, dx = c.x - m.x, dz = c.z - m.z, dy = c.y - m.y, d = Math.hypot(dx, dz), ang = Math.abs(angDiff(this.face, Math.atan2(dx, dz)));
-      const inside = d < R && (ang < 0.62 || d < 1.1) && Math.abs(dy) < 1.7 + (e.pull ? 1.5 : 0) && (e.pull || lineClear(m, c, g.boxes.filter((b) => b.ref !== e)));
+      const inside = d < R && (ang < 0.62 || d < 1.1) && dy < 2.7 + (e.pull ? 1.5 : 0) && dy > -1.6 - (e.pull ? 1.5 : 0) && (e.pull || lineClear(m, c, g.boxes.filter((b) => b.ref !== e)));
       if (!inside) { if (e.pull) { e.pull = 0; e.dropped?.(); } continue; }
       if (!e.pull) e.pull = 0.0001; e.pull += dt; if (e.pull < (e.resist || 0)) { e.shakeT = 1; continue; }
       if (!e.sucked) { e.sucked = true; e.onSuck?.(); } const sp = (4 + (e.pull - (e.resist || 0)) * 22) * dt, q = Math.hypot(dx, dy, dz) || 1; e.pos.x -= dx / q * Math.min(sp, q); e.pos.y -= dy / q * Math.min(sp, q); e.pos.z -= dz / q * Math.min(sp, q); e.vel?.set(0, 0, 0);
@@ -116,7 +116,7 @@ export class Player {
     this.pose(dt, sp);
   }
   updGrabbed(dt) {
-    const g = this.g, I = input, by = this.caughtBy; if (by.dead) { this.st = 'move'; return; } by.m.hand.getWorldPosition(this.pos); this.pos.y -= this.m.gripY || 1; this.vel.set(0, 0, 0);
+    const g = this.g, I = input, by = this.caughtBy; if (by.dead) { this.st = 'move'; return; } by.m.hand.getWorldPosition(this.pos); this.pos.y = Math.max(0, this.pos.y - (this.m.gripY || 1)); this.vel.set(0, 0, 0);
     let mash = 0; for (const b of ['jump', 'gulp', 'action', 'dodge']) mash += I.pressed[b] ? 1 : 0; const sx = Math.sign(Math.round(I.x)); if (sx && sx !== this.lastSx) { mash += 0.7; this.lastSx = sx; }
     if (mash) { this.wrig += mash * (0.085 + this.up('wriggle') * 0.03 + (g.settings.assist ? 0.05 : 0)); audio.sfx('wriggle', { pitch: 1 + this.wrig * 0.5 }); this.wob = 1; } this.wrig = Math.max(0, this.wrig - dt * 0.16); this.wob = Math.max(0, (this.wob || 0) - dt * 5); g.ui.wriggle(this.wrig);
     this.m.root.position.copy(this.pos); this.m.root.position.x += Math.sin(g.time * 50) * 0.12 * this.wob; this.m.root.rotation.y = by.face; this.s.anim = 'caught'; this.s.t = (this.s.t || 0) + dt; this.s.speed = 0; this.s.inhale = 0; this.s.full = false; this.s.puff = 0; this.s.grounded = false; this.s.vy = 0; this.m.update(dt, this.s);

@@ -47,7 +47,7 @@ export function tex(c, { srgb = true, repeat = true, aniso = 8 } = {}) {
   t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 // LRU of finished texture sets: evicted ones free their GPU memory (three re-uploads if something still uses them).
-const cache = new Map(), MAX = 14;
+const cache = new Map(), MAX = 6;
 function cached(key, make) {
   let v = cache.get(key); if (v) { cache.delete(key); cache.set(key, v); return v; }
   v = make(); cache.set(key, v);

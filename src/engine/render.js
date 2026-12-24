@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const Q = { low: { pr: 1, sh: 1024, post: false }, medium: { pr: 1.25, sh: 1536, post: true, ms: 2 }, high: { pr: 2, sh: 2048, post: true, ms: 4 } };
 export class Renderer {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
     this.env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
     this.cam = new THREE.PerspectiveCamera(40, 1, 0.3, 900); this.level = 'high'; this.auto = true; this.ft = 16; this.warm = 0;
@@ -18,8 +18,8 @@ export class Renderer {
   apply(l) {
     this.level = l; const q = Q[l]; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); this.comp?.dispose(); this.comp = null; this.warm = 0;
     if (q.post) {
-      const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.ms }), c = this.comp = new EffectComposer(this.r, rt);
-      this.rp = new RenderPass(this.scene || new THREE.Scene(), this.cam); c.addPass(this.rp); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.6, 0.92); c.addPass(this.bloom); c.addPass(new OutputPass()); c.addPass(this.grade);
+      const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.ms, stencilBuffer: true }), c = this.comp = new EffectComposer(this.r, rt);
+      this.rp = new RenderPass(this.scene || new THREE.Scene(), this.cam); c.addPass(this.rp); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.5, 1.15); c.addPass(this.bloom); c.addPass(new OutputPass()); c.addPass(this.grade);
     }
     this.onShadow?.(q.sh); this.resize();
   }

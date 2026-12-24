@@ -45,7 +45,7 @@ const ARCH = (() => { const p = [[2, 0], [2, 3.1]]; for (let i = 1; i < 16; i++)
 const mats = new Map(); // per house (+dark): {wall, wallSide, floor, trim}
 function materials(house, dark) {
   const key = house.id + (dark ? 'd' : ''), W = wallTextures(paper(house)), F = floorTextures(house.floor), k = house.floor.kind; let m = mats.get(key);
-  if (!m) { const tint = dark ? '#a6a9d2' : '#ffffff', N = (v) => new THREE.Vector2(v, v), base = { vertexColors: true, color: tint };
+  if (!m) { const tint = dark ? '#c6c9ec' : '#ffffff', N = (v) => new THREE.Vector2(v, v), base = { vertexColors: true, color: tint };
     m = { wall: new THREE.MeshStandardMaterial({ ...base, normalScale: N(0.7), roughness: 1, side: THREE.DoubleSide }), floor: new THREE.MeshStandardMaterial({ ...base, normalScale: N(0.8), roughness: 1, metalness: k === 'metal' ? 0.35 : 0 }), trim: new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0.02 }) }; mats.set(key, m); }
   Object.assign(m.wall, { map: W.map, normalMap: W.normalMap, roughnessMap: W.roughnessMap }); Object.assign(m.floor, { map: F.map, normalMap: F.normalMap, roughnessMap: F.roughnessMap }); return m;
 }
@@ -110,7 +110,7 @@ export function buildRoomShell(house, room, { w = room.w, index = 0 } = {}) {
   // floor, uv in metres, offset per room so joints differ
   const fx = Math.ceil(w / 1.6), fg = new THREE.PlaneGeometry(w + T, LIP - Z0, fx, 12); fg.rotateX(-Math.PI / 2); fg.translate(w / 2, 0, (LIP + Z0) / 2); const p = fg.attributes.position, fu = fg.attributes.uv; for (let i = 0; i < p.count; i++) fu.setXY(i, p.getX(i) / 8 + index * 0.375, -p.getZ(i) / 8);
   const edge = (x) => Math.min(smooth(-0.2, 2.6, x), smooth(-0.2, 2.6, w - x)), vary = (x, z) => 0.94 + 0.06 * Math.sin(x * 0.47 + index) * Math.cos(z * 0.6 + x * 0.21);
-  bakeAO(fg, (x, y, z) => (0.4 + 0.6 * smooth(-8, -4.6, z)) * (0.62 + 0.38 * edge(x)) * vary(x, z) * (dark ? 0.72 + 0.28 * smooth(3, 9, edge(x) * 9) : 1)); const floor = new THREE.Mesh(fg, mat.floor); floor.receiveShadow = true; floor.name = 'floor'; root.add(floor);
+  bakeAO(fg, (x, y, z) => (0.4 + 0.6 * smooth(-8, -4.6, z)) * (0.62 + 0.38 * edge(x)) * vary(x, z) * (dark ? 0.84 + 0.16 * smooth(3, 9, edge(x) * 9) : 1)); const floor = new THREE.Mesh(fg, mat.floor); floor.receiveShadow = true; floor.name = 'floor'; root.add(floor);
   // back wall
   const bg = new THREE.PlaneGeometry(w + T, H, fx, 14); bg.translate(w / 2, H / 2, Z0); const bp = bg.attributes.position, bu = bg.attributes.uv; for (let i = 0; i < bp.count; i++) bu.setXY(i, bp.getX(i) / 8 + index * 0.25, (bp.getY(i) - wh) / 8);
   bakeAO(bg, (x, y) => (0.55 + 0.45 * smooth(0, 3.4, y)) * (0.52 + 0.48 * smooth(H, dark ? 4 : 7, y)) * (0.55 + 0.45 * edge(x)) * vary(x, y)); wallG.push(bg.toNonIndexed());
