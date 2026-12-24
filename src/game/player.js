@@ -4,10 +4,11 @@ import { moveBody, groundBelow, lineClear } from '../engine/physics.js';
 import { input } from '../engine/input.js'; import { POWERS } from '../data/houses.js'; import { audio } from '../audio/audio.js';
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const MANTLE = { mantle: 0.5 };
 export class Player {
   constructor(g, model) {
     this.g = g; this.m = model; this.pos = new THREE.Vector3(2, 0, 0); this.vel = new THREE.Vector3(); this.r = 0.36; this.h = 0.95; this.grounded = true; this.face = Math.PI / 2; this.st = 'move'; this.t = 0; this.anim = 'idle'; this.animT = 0;
-    this.power = null; this.full = null; this.puff = 0; this.puffed = false; this.flaps = 0; this.coyote = 0; this.buf = 0; this.inv = 0; this.cool = 0; this.webbed = 0; this.slow = 0; this.combo = 0; this.comboT = 0; this.maxHp = 5; this.hp = 5; this.inh = 0; this.mouth = new THREE.Vector3(); this.idle = 0; this.s = {}; this.dodgeCd = 0; this.stepT = 0;
+    this.power = null; this.full = null; this.puff = 0; this.puffed = false; this.flaps = 0; this.coyote = 0; this.buf = 0; this.inv = 0; this.cool = 0; this.webbed = 0; this.slow = 0; this.combo = 0; this.comboT = 0; this.maxHp = 5; this.hp = 5; this.inh = 0; this.mouth = new THREE.Vector3(); this.tng = new THREE.Vector3(); this.idle = 0; this.s = {}; this.dodgeCd = 0; this.stepT = 0;
   }
   up(k) { return this.g.save.up[k] || 0; }
   refresh(heal) { this.maxHp = 5 + this.up('heart') + (this.g.settings.assist ? 3 : 0); this.hp = heal ? this.maxHp : Math.min(this.hp, this.maxHp); }
@@ -32,7 +33,7 @@ export class Player {
 
   // --- gulping ---
   startGulp() { this.inh = 0.001; this.got = []; audio.sfx('gulp_start'); audio.sfx('gulp_loop_on'); }
-  stopGulp() { if (!this.inh) return; this.inh = 0; audio.sfx('gulp_loop_off'); for (const e of this.g.gulpables()) if (e.pull) { e.pull = 0; e.dropped?.(); } }
+  stopGulp() { if (!this.inh) return; this.inh = 0; audio.sfx('gulp_loop_off'); if (this.got.length) { const pw = this.got.filter(Boolean); this.full = { n: Math.min(3, this.got.length), power: pw.length ? pw[pw.length - 1] : null }; this.got = []; this.play('full', 0.2); this.needRel = true; if (!this.g.save.taught && this.full.power) { this.g.save.taught = true; this.g.ui.tip('Full cheeks! [J] spits a star. [K] swallows to copy its power.', 6); } } for (const e of this.g.gulpables()) if (e.pull) { e.pull = 0; e.dropped?.(); } }
   doGulp(dt) {
     const g = this.g; this.inh = Math.min(1, this.inh + dt * 5); this.inhT = (this.inhT || 0) + dt; const R = 5 + this.up('gulp') * 0.9, m = this.mouth;
     const f = this.fwd();
@@ -45,7 +46,7 @@ export class Player {
       if (q < 0.75) { e.eaten = true; e.dead = true; e.onEaten?.(); this.got.push(e.power || null); g.fx.burst(m, 6, { kind: 'star', color: ['#fff', '#ffe27a'], speed: 3, size: 0.4 }); audio.sfx('gulp_catch', { pitch: 1 + this.got.length * 0.12 }); g.cam.shake = Math.max(g.cam.shake, 0.25); this.gotT = 0.28; }
     }
     if (Math.random() < dt * 60) { const a = (Math.random() - 0.5) * 1.1, d = R * (0.6 + Math.random() * 0.4), an = this.face + a; g.fx.add({ x: m.x + Math.sin(an) * d, y: m.y + (Math.random() - 0.4) * 1.6, z: m.z + Math.cos(an) * d, color: ['#ffffff', '#cfeeff', '#fff2c4'][Math.random() * 3 | 0], a: 0.75, size: 0.34, size1: 0.1, life: 0.32, to: m, drag: 0 }); }
-    if (this.got.length) { this.gotT -= dt; if (this.gotT <= 0 && ![...g.gulpables()].some((e) => e.sucked && !e.dead)) { const pw = this.got.filter(Boolean); this.full = { n: Math.min(3, this.got.length), power: pw.length ? pw[pw.length - 1] : null }; this.stopGulp(); this.play('full', 0.2); this.needRel = true; if (!g.save.taught && this.full.power) { g.save.taught = true; g.ui.tip('Full cheeks! [J] spits a star. [K] swallows to copy its power.', 6); } } }
+    if (this.got.length) { this.gotT -= dt; if (this.gotT <= 0 && ![...g.gulpables()].some((e) => e.sucked && !e.dead)) this.stopGulp(); }
   }
   spit() { const f = this.fwd(), n = this.full.n; this.g.spawnShot({ kind: 'star', pos: { x: this.pos.x + f.x * 0.7, y: this.pos.y + 0.5, z: this.pos.z + f.z * 0.7 }, dir: this.aim(f, 13), speed: 19, dmg: n + this.up('star') * 0.5, pierce: n > 1, r: 0.45 + n * 0.12, life: 1.1, size: 0.7 + n * 0.25 }); this.full = null; this.play('spit', 0.3); audio.sfx('spit'); this.vel.x -= f.x * 3; this.vel.z -= f.z * 3; this.g.cam.shake = Math.max(this.g.cam.shake, 0.3 + n * 0.1); this.g.fx.burst(this.mouth, 8, { color: '#fff', speed: 4, size: 0.4 }); }
   /** gentle aim assist */
@@ -98,7 +99,7 @@ export class Player {
     const fan = g.fanAt(p); if (fan && p.y < fan) { v.y = Math.min(8, v.y + (this.puffed ? 48 : 34) * dt); if (this.flaps < 3) this.flaps = 3; }
     // ride platforms
     const gr = this.ground; if (this.grounded && gr?.vx !== undefined) { p.x += gr.vx * dt; p.y += Math.max(0, gr.vy) * dt; p.z += gr.vz * dt; }
-    const air = !this.grounded, vy0 = v.y; moveBody(this, dt, g.boxes); if (this.bonk) { this.bonk = false; }
+    const air = !this.grounded, vy0 = v.y; moveBody(this, dt, g.boxes, MANTLE); if (this.bonk) { this.bonk = false; }
     if (this.grounded && gr && this.ground === gr && gr.vy < 0) p.y = gr.y1;
     if (air && this.grounded) { this.flaps = 4 + this.up('lungs') * 2; if (vy0 < -7) { audio.sfx('land'); g.fx.dust(p, 5); this.landT = 0.14; } this.puffed = false; }
     this.puff = damp(this.puff, this.puffed ? 1 : 0, 14, dt);
@@ -115,16 +116,16 @@ export class Player {
     this.pose(dt, sp);
   }
   updGrabbed(dt) {
-    const g = this.g, I = input, by = this.caughtBy; if (by.dead) { this.st = 'move'; return; } by.m.hand.getWorldPosition(this.pos); this.pos.y -= 1.0; this.vel.set(0, 0, 0);
+    const g = this.g, I = input, by = this.caughtBy; if (by.dead) { this.st = 'move'; return; } by.m.hand.getWorldPosition(this.pos); this.pos.y -= this.m.gripY || 1; this.vel.set(0, 0, 0);
     let mash = 0; for (const b of ['jump', 'gulp', 'action', 'dodge']) mash += I.pressed[b] ? 1 : 0; const sx = Math.sign(Math.round(I.x)); if (sx && sx !== this.lastSx) { mash += 0.7; this.lastSx = sx; }
     if (mash) { this.wrig += mash * (0.085 + this.up('wriggle') * 0.03 + (g.settings.assist ? 0.05 : 0)); audio.sfx('wriggle', { pitch: 1 + this.wrig * 0.5 }); this.wob = 1; } this.wrig = Math.max(0, this.wrig - dt * 0.16); this.wob = Math.max(0, (this.wob || 0) - dt * 5); g.ui.wriggle(this.wrig);
     this.m.root.position.copy(this.pos); this.m.root.position.x += Math.sin(g.time * 50) * 0.12 * this.wob; this.m.root.rotation.y = by.face; this.s.anim = 'caught'; this.s.t = (this.s.t || 0) + dt; this.s.speed = 0; this.s.inhale = 0; this.s.full = false; this.s.puff = 0; this.s.grounded = false; this.s.vy = 0; this.m.update(dt, this.s);
     if (this.wrig >= 1) this.escape(); else if (this.t <= 0) { g.ui.wriggle(null); g.caught('caught'); }
   }
   pose(dt, sp) {
-    const s = this.s, R = this.m.root; R.position.copy(this.pos); R.rotation.y = this.face; const blink = this.inv > 0 && this.st !== 'cut' && !(this.dodgeT > 0); R.visible = !blink || (this.g.time * 14 | 0) % 2 === 0 || this.inv < 0.05;
+    const s = this.s, R = this.m.root; R.position.copy(this.pos); R.rotation.y = this.face - Math.sin(this.face) * 0.28 * (this.inh || this.anim1 ? 0.3 : 1); const blink = this.inv > 0 && this.st !== 'cut' && !(this.dodgeT > 0); R.visible = !blink || (this.g.time * 14 | 0) % 2 === 0 || this.inv < 0.05;
     let a = this.grounded ? (sp > 0.6 ? 'run' : 'idle') : this.puffed ? 'puff' : this.vel.y > 0 ? 'jump' : 'fall', t = this.g.time;
-    if (this.idle > 14) a = 'sleep'; if (this.full && this.grounded) a = sp > 0.6 ? 'run' : 'full'; if (this.inh) { a = 'inhale'; t = this.inhT; } if (this.anim1) { a = this.anim1; t = Math.min(1, this.animT / this.animD); } if (this.dodgeT > 0) { a = 'dodge'; t = 1 - this.dodgeT / this.dodgeMax; } if (this.st === 'hurt') { a = 'hurt'; t = 1 - this.t / 0.32; } if (this.st === 'cut' && this.cutAnim) { a = this.cutAnim; t = (this.cutT = (this.cutT || 0) + dt); if (a === 'nest') t = Math.min(1, t / 1.6); }
+    if (this.idle > 14) a = 'sleep'; if (this.full && this.grounded) a = sp > 0.6 ? 'run' : 'full'; if (this.inh) { a = 'inhale'; t = this.inhT; } this.m.tongueTo(this.anim1 === 'attack_lash' ? this.tng.set(this.pos.x + Math.sin(this.face + this.animT / this.animD * TAU) * 3.5, this.pos.y + 0.5, this.pos.z + Math.cos(this.face + this.animT / this.animD * TAU) * 3.5) : null); if (this.anim1) { a = this.anim1; t = Math.min(1, this.animT / this.animD); } if (this.dodgeT > 0) { a = 'dodge'; t = 1 - this.dodgeT / this.dodgeMax; } if (this.st === 'hurt') { a = 'hurt'; t = 1 - this.t / 0.32; } if (this.st === 'cut' && this.cutAnim) { a = this.cutAnim; t = (this.cutT = (this.cutT || 0) + dt); if (a === 'nest') t = Math.min(1, t / 1.6); }
     s.anim = a; s.t = t; s.speed = clamp(sp / 7.4, 0, 1.2); s.vy = this.vel.y; s.grounded = this.grounded; s.inhale = this.inh; s.full = !!this.full; s.puff = this.puff; s.hurt = this.st === 'hurt'; s.sneak = this.sneaking; this.m.update(dt, s); this.m.flash(this.st === 'hurt' ? 0.5 : 0);
   }
   shadowY() { return groundBelow(this.pos.x, this.pos.y, this.pos.z, this.g.boxes, 0.15); }

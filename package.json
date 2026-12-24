@@ -1,0 +1,12 @@
+{
+  "name": "crumb-street",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D browser platformer: one hungry rat, twenty houses, a hundred nests.",
+  "scripts": {
+    "start": "node tools/serve.mjs 8080",
+    "validate": "node tools/validate.mjs",
+    "playthrough": "node tools/playthrough.mjs"
+  }
+}

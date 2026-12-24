@@ -6,10 +6,12 @@ export const KEYS = {
   move: { keyboard: ['W', 'A', 'S', 'D'], gamepad: ['L stick'], touch: ['Left thumb'] }, jump: { keyboard: ['Space'], gamepad: ['A'], touch: ['Jump'] },
   gulp: { keyboard: ['J'], gamepad: ['X'], touch: ['Gulp'] }, swallow: { keyboard: ['K'], gamepad: ['B'], touch: ['Swallow'] },
   dodge: { keyboard: ['Shift'], gamepad: ['RB'], touch: ['Dodge'] }, sneak: { keyboard: ['C'], gamepad: ['LB'], touch: ['Gentle push'] }, pause: { keyboard: ['Esc'], gamepad: ['Start'], touch: ['Pause'] },
+  back: { keyboard: ['Esc'], gamepad: ['B'], touch: ['Back'] },
 };
 const WORD = { WASD: 'move', Arrows: 'move', Space: 'jump', J: 'gulp', K: 'swallow', E: 'swallow', Shift: 'dodge', L: 'dodge', C: 'sneak', Ctrl: 'sneak', Esc: 'pause', P: 'pause' };
 export const caps = (list) => list.map((k) => `<kbd class="${k.length > 1 ? 'wide' : ''}">${esc(k)}</kbd>`).join('');
-export const capsFor = (action) => caps(KEYS[action]?.[device.kind] || [action]);
+const PADS = { gulp: 'gulp', jump: 'jump', swallow: 'swallow', dodge: 'dodge', pause: 'pause' };
+export const capsFor = (action) => (device.kind === 'touch' && PADS[action] ? `<kbd class="tb tb-${action}" role="img" aria-label="${action}">${icon(PADS[action])}</kbd>` : caps(KEYS[action]?.[device.kind] || [action]));
 /** Turns key names inside a sentence into key caps, translated to the device in use: "Hold J to gulp" */
 export const keyed = (text) => esc(text).replace(/\b(WASD|Arrows|Space|Shift|Ctrl|Esc|[JKELCP])\b(?!&#|')/g, (m, k) => (device.kind === 'keyboard' ? caps([k]) : capsFor(WORD[k])));
 

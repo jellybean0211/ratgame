@@ -3,7 +3,7 @@ const hit = (p, r, h, b) => !b.off && p.x + r > b.x0 && p.x - r < b.x1 && p.z + 
 export const overlaps = (b, box) => hit(b.pos, b.r, b.h, box);
 export const mkBox = (min, max, extra) => ({ x0: min[0], y0: min[1], z0: min[2], x1: max[0], y1: max[1], z1: max[2], ...extra });
 const EPS = 0.001;
-export function moveBody(b, dt, boxes, { step = 0.38, zMin = -7.6, zMax = 7.6 } = {}) {
+export function moveBody(b, dt, boxes, { step = 0.38, mantle = 0, zMin = -7.6, zMax = 7.6 } = {}) {
   const p = b.pos, v = b.vel; b.wall = null; const near = [];
   const R = b.r + Math.abs(v.x) * dt + Math.abs(v.z) * dt + 0.3;
   for (const q of boxes) if (!q.off && p.x + R > q.x0 && p.x - R < q.x1 && p.z + R > q.z0 && p.z - R < q.z1) near.push(q);
@@ -16,7 +16,7 @@ export function moveBody(b, dt, boxes, { step = 0.38, zMin = -7.6, zMax = 7.6 } 
     if (!v[ax]) return; p[ax] += v[ax] * dt;
     for (const q of near) if (hit(p, b.r, b.h, q) && p.y < q.y1 - 0.02) {
       const rise = q.y1 - p.y;
-      if (b.grounded && rise <= step) { const y = p.y; p.y = q.y1 + EPS; if (!near.some((n) => n !== q && hit(p, b.r, b.h, n))) continue; p.y = y; }
+      if (b.grounded ? rise <= step : rise <= mantle && v.y < 6) { const y = p.y; p.y = q.y1 + EPS; if (!near.some((n) => n !== q && hit(p, b.r, b.h, n))) { if (!b.grounded) v.y = Math.max(v.y, 0); continue; } p.y = y; }
       p[ax] = v[ax] > 0 ? q[lo] - b.r - EPS : q[hi] + b.r + EPS; b.wall = q; v[ax] = 0;
     }
   };
@@ -24,7 +24,7 @@ export function moveBody(b, dt, boxes, { step = 0.38, zMin = -7.6, zMax = 7.6 } 
   if (p.z < zMin) { p.z = zMin; v.z = Math.max(0, v.z); } if (p.z > zMax) { p.z = zMax; v.z = Math.min(0, v.z); }
   const was = b.grounded; b.grounded = false; b.ground = null; const y0 = p.y; p.y += v.y * dt;
   for (const q of near) if (hit(p, b.r - 0.03, b.h, q)) {
-    if (v.y <= 0 && y0 >= q.y1 - 0.3) { p.y = q.y1; v.y = 0; b.grounded = true; b.ground = q; } else if (v.y > 0 && y0 + b.h <= q.y0 + 0.2) { p.y = q.y0 - b.h - EPS; v.y = 0; b.bonk = true; }
+    if (v.y <= 0 && y0 >= q.y1 - 0.3) { p.y = q.y1; v.y = 0; b.grounded = true; b.ground = q; } else if (v.y > 0 && y0 + b.h <= q.y0 + 0.2) { const o = [p.x + b.r - q.x0, q.x1 - p.x + b.r, p.z + b.r - q.z0, q.z1 - p.z + b.r], m = Math.min(...o), i = o.indexOf(m); if (mantle && m < 0.42) { if (i === 0) p.x = q.x0 - b.r - EPS; else if (i === 1) p.x = q.x1 + b.r + EPS; else if (i === 2) p.z = q.z0 - b.r - EPS; else p.z = q.z1 + b.r + EPS; } else { p.y = q.y0 - b.h - EPS; v.y = 0; b.bonk = true; } }
   }
   if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; b.grounded = true; }
   // stay glued when walking off tiny steps

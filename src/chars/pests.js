@@ -24,7 +24,7 @@ export const rbox = (w, h, d, seg = 8) => { const g = new THREE.SphereGeometry(1
 const SKIN = [0.72, 0, 0], GLOSS = [0.08, 0, 0];
 /** Accumulates every piece of a creature into a single skinned geometry. m = [roughness, metalness, glow] */
 export class Kit {
-  constructor(rig) { this.rig = rig; this.ix = Object.fromEntries(Object.keys(rig).map((n, i) => [n, i])); this.P = []; this.N = []; this.C = []; this.SI = []; this.SW = []; this.M = []; this.I = []; this.solid = 0; }
+  constructor(rig) { this.rig = rig; this.ix = Object.fromEntries(Object.keys(rig).map((n, i) => [n, i])); this.P = []; this.N = []; this.C = []; this.SI = []; this.SW = []; this.M = []; this.I = []; this.solid = 0; this.edge = 0; }
   bone(n) { const i = this.ix[n]; if (i === undefined) throw new Error('kit: unknown bone ' + n); return i; }
   weights(spec) { // 'a' | 'a|b' | [['a',.7],['b',.3]]
     const w = typeof spec === 'string' ? spec.split('|').map((n, _, l) => [n, 1 / l.length]) : spec;
@@ -33,10 +33,10 @@ export class Kit {
   }
   vert(p, n, c, w, m) { this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b); this.weights(w); this.M.push(m[0], m[1], m[2]); return this.P.length / 3 - 1; }
   /** Sculpted blobs. cav = crease darkening / edge lightening, floor = darken towards the ground, tuft = fur options */
-  part(blobs, { cell = 0.04, k = 0.08, m = SKIN, cav = 0.5, shade = 0.18, tuft } = {}) {
+  part(blobs, { cell = 0.04, k = 0.08, m = SKIN, cav = 0.5, shade = 0.18, tuft, flip } = {}) {
     const g = sculpt(blobs, { cell, k, bones: this.ix }), a = g.attributes, n = a.position.count, base = this.P.length / 3, id = g.index.array;
     const pos = a.position.array, nor = a.normal.array, col = a.color.array;
-    const cv = new Float32Array(n), ct = new Float32Array(n);
+    this.edge = max(this.edge, cell); const cv = new Float32Array(n), ct = new Float32Array(n);
     for (let i = 0; i < id.length; i += 3) for (let e = 0; e < 3; e++) { // curvature = how far neighbours sit above the tangent plane
       const p = id[i + e], q = id[i + (e + 1) % 3], dx = pos[q * 3] - pos[p * 3], dy = pos[q * 3 + 1] - pos[p * 3 + 1], dz = pos[q * 3 + 2] - pos[p * 3 + 2], l = Math.hypot(dx, dy, dz) + 1e-6;
       cv[p] += (dx * nor[p * 3] + dy * nor[p * 3 + 1] + dz * nor[p * 3 + 2]) / l; cv[q] -= (dx * nor[q * 3] + dy * nor[q * 3 + 1] + dz * nor[q * 3 + 2]) / l; ct[p]++; ct[q]++;
@@ -49,6 +49,11 @@ export class Kit {
       for (let j = 0; j < 4; j++) { this.SI.push(a.skinIndex.array[i * 4 + j]); this.SW.push(a.skinWeight.array[i * 4 + j]); }
     }
     for (const i of id) this.I.push(base + i);
+    if (flip) { // mirrored twin, bound to the R bones
+      const nm = Object.keys(this.ix), off = this.P.length / 3 - base;
+      for (let i = base; i < base + off; i++) { for (let j = 0; j < 3; j++) { this.P.push(this.P[i * 3 + j] * (j ? 1 : -1)); this.N.push(this.N[i * 3 + j] * (j ? 1 : -1)); this.C.push(this.C[i * 3 + j]); this.M.push(this.M[i * 3 + j]); } for (let j = 0; j < 4; j++) { this.SI.push(this.bone(nm[this.SI[i * 4 + j]].replace(/L(\d*)$/, 'R$1'))); this.SW.push(this.SW[i * 4 + j]); } }
+      for (let i = 0; i < id.length; i += 3) this.I.push(base + off + id[i], base + off + id[i + 2], base + off + id[i + 1]);
+    }
     g.dispose(); this.solid = this.I.length;
     if (tuft) this.tufts(base, n, tuft);
     return this;
@@ -84,7 +89,7 @@ export class Kit {
   }
   /** Any BufferGeometry, rigid on one bone (or weighted by w(v)). c2 = colour at the local +Y end */
   prim(geo, { p = [0, 0, 0], rot, s = 1, color = '#fff', c2, bone = 'root', w, m = SKIN, mirror } = {}) {
-    const g = geo.index ? geo : geo.toNonIndexed(), S = Array.isArray(s) ? s : [s, s, s], pa = g.attributes.position; g.computeBoundingBox();
+    const g = geo, S = Array.isArray(s) ? s : [s, s, s], pa = g.attributes.position; g.computeBoundingBox();
     const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, a = new THREE.Color(color), b = c2 && new THREE.Color(c2), c = new THREE.Color();
     for (const sg of mirror ? [1, -1] : [1]) {
       const R = rot || [0, 0, 0], M = new THREE.Matrix4().compose(V(p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...R)), V(S)); if (sg < 0) M.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1));
@@ -134,8 +139,10 @@ export class Kit {
   /** Ray against the sculpted parts: nearest hit { p, n, v (vertex to copy weights from) } or null */
   hit(o, d) {
     let best = 1e9, bv = -1; const P = this.P, I = this.I; const O = V(o), D = V(d).normalize(), a = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), h = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Vector3(), n = new THREE.Vector3();
+    const R2 = (this.edge * 2.4) ** 2, dx = D.x, dy = D.y, dz = D.z;
     for (let i = 0; i < this.solid; i += 3) {
-      const A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3; a.set(P[A], P[A + 1], P[A + 2]); e1.set(P[B] - a.x, P[B + 1] - a.y, P[B + 2] - a.z); e2.set(P[C] - a.x, P[C + 1] - a.y, P[C + 2] - a.z);
+      const A = I[i] * 3, wx = P[A] - o[0], wy = P[A + 1] - o[1], wz = P[A + 2] - o[2], al = wx * dx + wy * dy + wz * dz; if (wx * wx + wy * wy + wz * wz - al * al > R2) continue;
+      const B = I[i + 1] * 3, C = I[i + 2] * 3; a.set(P[A], P[A + 1], P[A + 2]); e1.set(P[B] - a.x, P[B + 1] - a.y, P[B + 2] - a.z); e2.set(P[C] - a.x, P[C + 1] - a.y, P[C + 2] - a.z);
       h.crossVectors(D, e2); const det = e1.dot(h); if (det < 1e-10) continue; s.subVectors(O, a); const u = s.dot(h) / det; if (u < -0.01 || u > 1.01) continue; q.crossVectors(s, e1); const v = D.dot(q) / det; if (v < -0.01 || u + v > 1.01) continue;
       const t = e2.dot(q) / det; if (t > 0 && t < best) { best = t; bv = i; const w = 1 - u - v; n.set(0, 0, 0); for (const [x, y] of [[A, w], [B, u], [C, v]]) { n.x += this.N[x] * y; n.y += this.N[x + 1] * y; n.z += this.N[x + 2] * y; } }
     }
@@ -169,8 +176,8 @@ export class Kit {
       if (glint) for (const [x, y, q] of [[0.3, 0.36, 0.2], [-0.26, -0.24, 0.1]]) { const g = new THREE.SphereGeometry(r * 1.035, 8, 2, 0, PI * 2, 0, q * glint); g.rotateX(PI / 2); g.rotateY(x); g.rotateX(-y); this.prim(g, { p: o.toArray(), color: '#fff', bone: 'sock' + S, m: [0.2, 0, 1] }); }
       for (const [b, s, c] of low ? [['lid', 1, lid], ['low', -1, lid]] : [['lid', 1, lid]]) { // half-shell + dark lip
         const st = this.P.length / 3, th = [0.05, 0.5, 0.95, 1.4, 1.4, PI / 2, PI / 2], R = [1.1, 1.11, 1.12, 1.12, 1.125, 1.115, 0.98], L = th.length;
-        for (let i = 0; i < L; i++) for (let j = 0; j <= 14; j++) { const a = j / 14 * PI * 2; n.set(sin(th[i]) * cos(a), cos(th[i]) * s, sin(th[i]) * sin(a)); v.copy(n).multiplyScalar(r * R[i] * (b === 'low' ? 0.99 : 1)).add(o); this.vert(v, n, ringC(i > 3 ? edge : c), b + S, SKIN); }
-        for (let i = 0; i < L - 1; i++) for (let j = 0; j < 14; j++) { const a = st + i * 15 + j, d = a + 15; s > 0 ? this.I.push(a, a + 1, d, a + 1, d + 1, d) : this.I.push(a, d, a + 1, a + 1, d, d + 1); }
+        for (let i = 0; i < L; i++) for (let j = 0; j <= 12; j++) { const a = j / 12 * PI * 2; n.set(sin(th[i]) * cos(a), cos(th[i]) * s, sin(th[i]) * sin(a)); v.copy(n).multiplyScalar(r * R[i] * (b === 'low' ? 0.965 : 1)).add(o); this.vert(v, n, ringC(i > 3 ? edge : c), b + S, SKIN); }
+        for (let i = 0; i < L - 1; i++) for (let j = 0; j < 12; j++) { const a = st + i * 13 + j, d = a + 13; s > 0 ? this.I.push(a, a + 1, d, a + 1, d + 1, d) : this.I.push(a, d, a + 1, a + 1, d, d + 1); }
       }
     }
     return this;
@@ -284,7 +291,8 @@ export function createCreature(key, def) {
     flash(a) { if (a !== flashV) { flashV = a; mat.userData.flash.value.w = clamp(a || 0, 0, 1); } },
     update(dt, s) {
       dt = dt > 0 && dt < 1e3 ? min(dt, 0.1) : 0; s = s || api; const a = s.anim in def.anims ? s.anim : 'idle';
-      if (a !== anim) { from.set(cur); w = anim ? 0 : 1; anim = a; fade = def.anims[a] || 0.12; c.time = 0; }
+      if (a !== anim) { from.set(cur); for (let i = 0; i < NB; i++) for (let j = 3; j < 6; j++) from[i * 9 + j] -= PI * 2 * Math.round(from[i * 9 + j] / (PI * 2)); // a full spin ends where it began
+        w = anim ? 0 : 1; anim = a; fade = def.anims[a] || 0.12; c.time = 0; }
       c.s = s; c.dt = dt; c.T += dt; c.time += dt; c.t = Number.isFinite(s.t) ? s.t : 0; c.sp = clamp(Number.isFinite(s.speed) ? s.speed : 0.5, 0, 1.5); c.ph += dt * (def.pace || 2.2) * (0.35 + 0.65 * c.sp);
       blink -= dt; if (blink < 0) blink = 1.2 + hash(c.T) * 3.5;
       reset(tgt); F.lid = 0.14; F.low = 0; F.lowAng = 0; F.ang = 0.35; F.brow = 0; F.jaw = 0; F.smile = 0; F.lx = F.ly = 0; F.pup = 1; F.cross = 0; F.roll = 0; F.wide = 1; F.glow = 1;
@@ -401,10 +409,10 @@ DEFS.roach = () => {
         { p: [0, 0.47, 0.3], r: [0.26, 0.235, 0.2], color: T1, bone: 'head' }, { p: [0.12, 0.36, 0.36], r: [0.13, 0.1, 0.12], color: T1, bone: 'head', mirror: true }, { p: [0, 0.29, 0.36], r: [0.12, 0.07, 0.1], color: T1, bone: 'jaw', k: 0.05 },
         { p: [0, 0.29, -0.12], r: [0.25, 0.15, 0.36], color: '#c98650', bone: 'body', k: 0.05 },
       ], { cell: 0.054, k: 0.08, m: SATIN });
-      const sh = { cell: 0.058, k: 0.03, m: HARD, cav: 0.6, shade: 0.3 };
+      const sh = { cell: 0.063, k: 0.03, m: HARD, cav: 0.6, shade: 0.3 };
       k.part([{ p: [0, 0.55, 0.14], r: [0.315, 0.25, 0.2], rot: [-0.35, 0, 0], color: DK, bone: 'head' }, { p: [0, 0.6, 0.18], r: [0.24, 0.2, 0.16], color: B, bone: 'head' }, { op: 'cut', p: [0, 0.4, 0.4], r: [0.3, 0.28, 0.24], k: 0.04 }], sh); // hood
-      k.part([{ p: [0.075, 0.42, -0.16], r: [0.265, 0.245, 0.4], rot: [0.1, 0.05, -0.1], color: B, bone: 'elL', mirror: true, k: 0.015 }, { p: [0.05, 0.36, -0.46], r: [0.15, 0.13, 0.2], rot: [0.2, 0, 0], color: DK, bone: 'elL', mirror: true, k: 0.08 }, { op: 'cut', p: [0, 0.08, -0.15], r: [0.5, 0.2, 0.8], k: 0.03 }], sh);
-      for (const [z, r] of [[-0.02, 0.075], [-0.24, 0.06]]) k.spot([0.15, 2, z], [0, -1, 0], [r, r * 0.55], '#d98a4e', { mirror: true, m: HARD, seg: 9 }); k.tube([[0.05, 0.3, -0.56], [0.09, 0.3, -0.68], [0.15, 0.34, -0.76]], [0.025, 0.02, 0.006], { bone: 'body', color: DK, mirror: true, seg: 5, sub: 1 });
+      k.part([{ p: [0.09, 0.43, -0.18], r: [0.255, 0.25, 0.42], rot: [0.12, -0.05, -0.12], color: B, bone: 'elL' }, { p: [0.05, 0.34, -0.5], r: [0.14, 0.13, 0.2], rot: [0.2, 0, 0], color: DK, bone: 'elL', k: 0.1 }, { op: 'cut', p: [0, 0.08, -0.15], r: [0.5, 0.2, 0.8], k: 0.03 }, { op: 'cut', s: 'box', p: [-0.5, 0.4, -0.2], size: [1.012, 2, 2], round: 0.01, k: 0.035 }], { ...sh, flip: true });
+      k.tube([[0.06, 0.27, -0.42], [0.09, 0.26, -0.6], [0.15, 0.31, -0.74]], [0.025, 0.02, 0.006], { bone: 'body', color: DK, mirror: true, seg: 5, sub: 1 });
       for (const [n, h, kn, f] of LG) k.tube([h, [(h[0] + kn[0]) / 2, (h[1] + kn[1]) / 2 + 0.03, (h[2] + kn[2]) / 2], kn, [(f[0] + kn[0]) / 2 + 0.01, 0.17, (f[2] + kn[2]) / 2], [f[0], 0.05, f[2]], [f[0] + 0.03, 0.035, f[2] + 0.07]], [0.05, 0.055, 0.05, 0.036, 0.045, 0.036], { bones: ['hL' + n, 'hL' + n, `hL${n}|kL${n}`, 'kL' + n, 'kL' + n, 'kL' + n], colors: [DK, DK, DK, B, '#4a2012', '#4a2012'], mirror: true, seg: 6, sub: 1, m: SATIN });
       k.tube([[0.09, 0.7, 0.3], [0.13, 0.84, 0.34], [0.2, 0.96, 0.3], [0.32, 1.06, 0.14], [0.42, 1.0, -0.06]], [0.026, 0.02, 0.018, 0.016, 0.026], { bones: ['an1L', 'an1L', 'an1L|an2L', 'an2L', 'an2L'], color: DK, mirror: true, seg: 5, sub: 2, m: SATIN });
       k.eyes([0.115, 0.56, 0.4], 0.12, { iris: '#7a3a12', iris2: '#e08a3a', lid: B, ir: 0.6, pr: 0.4 });
@@ -578,16 +586,16 @@ DEFS.stinkbug = () => {
     build(k) {
       k.part([{ p: [0, 0.37, 0.26], r: [0.25, 0.205, 0.2], color: FC, bone: 'head' }, { p: [0.12, 0.29, 0.31], r: [0.12, 0.085, 0.12], color: FC, bone: 'head', mirror: true }, { p: [0, 0.24, 0.32], r: [0.12, 0.05, 0.1], color: FC, bone: 'jaw', k: 0.05 }, { p: [0, 0.25, -0.12], r: [0.3, 0.12, 0.36], color: '#c7b45a', bone: 'body', k: 0.04 }], { cell: 0.05, k: 0.07, m: SATIN });
       const sh = [{ s: 'box', p: [0, 0.44, -0.06], size: [0.8, 0.16, 0.42], round: 0.08, color: S0, bone: 'body' }, { p: [0, 0.45, -0.16], r: [0.36, 0.23, 0.42], color: S0, bone: 'body' }, { s: 'limb', a: [0.3, 0.44, 0.02], b: [0.52, 0.52, 0.1], r: 0.1, r2: 0.028, color: S0, bone: 'body', mirror: true }, { s: 'limb', a: [0, 0.4, -0.45], b: [0, 0.38, -0.66], r: 0.12, r2: 0.04, color: S0, bone: 'body' }, { op: 'cut', p: [0, 0.12, -0.1], r: [0.8, 0.22, 0.9], k: 0.04 }];
-      k.part([...sh], { cell: 0.064, k: 0.07, m: [0.3, 0, 0], shade: 0.35 });
+      k.part([...sh], { cell: 0.071, k: 0.07, m: [0.3, 0, 0], shade: 0.35 });
       for (const [x, z, r] of [[0.13, 0.06, 0.05], [0.32, 0.05, 0.055], [0.3, -0.16, 0.05], [0.24, -0.4, 0.045], [0.09, -0.5, 0.035]]) k.spot([x, 2, z], [0, -1, 0], r, DK, { mirror: true, m: [0.3, 0, 0], seg: 9 });
       const rim = [1.57, 1.1, 0.66, 0.4, 0.22, -0.2, -0.65, -1.1, -1.57].map((a) => { const h = k.hit([cos(a) * 2, 0.4, sin(a) * 2 - 0.12], [-cos(a), a > 0.1 && a < 0.7 ? 0.03 : 0, -sin(a)]); return h ? h.p.addScaledVector(h.n, -0.008).toArray() : [cos(a) * 0.4, 0.4, sin(a) * 0.4]; });
       k.tube(rim, rim.map(() => 0.03), { bone: 'body', color: E, seg: 5, sub: 2, mirror: true, m: SATIN }); // piping
-      for (const [p, r, b, mi] of [[[0, 0.68, -0.12], 0.1, 'gl1', false], [[0.17, 0.6, -0.27], 0.075, 'gl2L', true]]) { k.ball(p, [r, r * 0.95, r], PU, b, { mirror: mi, m: [0.18, 0, 0.12], seg: 11, rows: 8 }); k.prim(new THREE.TorusGeometry(r * 0.42, r * 0.2, 6, 10).rotateX(PI / 2), { p: [p[0], p[1] + r * 0.86, p[2]], color: '#e58ff0', bone: b, mirror: mi, m: SATIN }); k.prim(new THREE.CircleGeometry(r * 0.4, 9).rotateX(-PI / 2), { p: [p[0], p[1] + r * 0.97, p[2]], color: '#4b1a58', bone: b, mirror: mi }); }
+      for (const [p, r, b, mi] of [[[0, 0.68, -0.12], 0.1, 'gl1', false], [[0.17, 0.6, -0.27], 0.075, 'gl2L', true]]) { k.ball(p, [r, r * 0.95, r], PU, b, { mirror: mi, m: [0.18, 0, 0.12], seg: 9, rows: 6 }); k.prim(new THREE.TorusGeometry(r * 0.42, r * 0.2, 5, 9).rotateX(PI / 2), { p: [p[0], p[1] + r * 0.86, p[2]], color: '#e58ff0', bone: b, mirror: mi, m: SATIN }); k.prim(new THREE.CircleGeometry(r * 0.4, 9).rotateX(-PI / 2), { p: [p[0], p[1] + r * 0.97, p[2]], color: '#4b1a58', bone: b, mirror: mi }); }
       for (const [n, h, kn, f] of LG) k.tube([h, kn, [f[0], 0.05, f[2]], [f[0] + 0.03, 0.035, f[2] + 0.06]], [0.055, 0.055, 0.05, 0.04], { bones: ['hL' + n, `hL${n}|kL${n}`, 'kL' + n, 'kL' + n], color: DK, mirror: true, seg: 6, sub: 2, m: SATIN });
       k.eyes([0.13, 0.475, 0.37], 0.12, { iris: '#7a3a9a', iris2: '#d98cf0', white: '#fffbe0', lid: '#a9c456', ir: 0.62, pr: 0.4 });
       k.mouth([0, 0.265], 0.125, { curve: 0.03, line: 0.014 });
       k.ball([0, 0.4, 0.475], [0.05, 0.042, 0.045], '#a7bf57', 'head', { seg: 9, m: SATIN });
-      for (const sd of [1, -1]) k.prim(rbox(0.044, 0.07, 0.25), { p: [sd * 0.032, 0.385, 0.585], rot: [0.32, sd * 0.1, 0], color: sd > 0 ? '#e9b06a' : '#d99a52', bone: 'peg', m: [0.65, 0, 0] }); for (const y of [0.031, -0.031]) k.prim(new THREE.TorusGeometry(0.03, 0.012, 5, 9).rotateX(PI / 2), { p: [0, 0.39 + y, 0.575 + y * 0.33], rot: [0.32, 0, 0], color: '#dbe3ec', bone: 'peg', m: [0.25, 0.9, 0] }); // clothes peg on the nose
+      for (const sd of [1, -1]) k.prim(rbox(0.048, 0.075, 0.27), { p: [sd * 0.034, 0.455, 0.6], rot: [-0.55, sd * 0.09, 0], color: sd > 0 ? '#e9b06a' : '#d99a52', bone: 'peg', m: [0.65, 0, 0] }); for (const y of [0.031, -0.031]) k.prim(new THREE.TorusGeometry(0.03, 0.012, 5, 9).rotateX(PI / 2), { p: [0, 0.44 + y * 1.15, 0.575 - y * 0.6], rot: [-0.55, 0, 0], color: '#dbe3ec', bone: 'peg', m: [0.25, 0.9, 0] }); // clothes peg on the nose
       k.tube([[0.09, 0.53, 0.34], [0.15, 0.66, 0.42], [0.25, 0.7, 0.5]], [0.022, 0.018, 0.028], { bone: 'an1L', color: DK, mirror: true, seg: 5, sub: 2 });
     },
     pose(P, F, c, a) {

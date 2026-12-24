@@ -1,8 +1,7 @@
 // Everything placeable in a room. See docs/ARCHITECTURE.md + data/propCatalog.js for sizes and origins.
 //   createProp(id, {house, seed, variant}) -> Object3D; .userData.light {color,intensity,distance,pos} and .userData.tick(dt,t) where relevant
-import * as THREE from 'three';
 import { PROPS } from '../data/propCatalog.js';
-import { Builder, palette, propMat, propGlass } from './props_kit.js';
+import { Builder, palette, assemble } from './props_kit.js';
 import home from './props_home.js'; import store from './props_store.js'; import fun from './props_fun.js'; import deco from './props_deco.js';
 export * from './props_items.js';
 
@@ -22,14 +21,9 @@ function sculpt(id, P, v) {
 }
 export function createProp(id, { house = 1, seed = 0, variant } = {}) {
   if (!DEFS[id]) throw new Error('unknown prop ' + id);
-  const P = palette(house), v = ((variant ?? seed) % 3 + 3) % 3 | 0, { parts, opts } = sculpt(id, P, v), root = new THREE.Group(), [w, h, d] = PROPS[id].size, kids = {};
-  const cast = opts.cast ?? (!PROPS[id].wall && h > 0.6 && Math.max(w, d, h) > 1.3); root.name = id;
-  for (const [n, p] of Object.entries(parts)) {
-    const g = n === 'main' ? root : new THREE.Group(); if (g !== root) { g.position.set(...p.piv); root.add(g); kids[n] = g; }
-    if (p.solid) { const m = new THREE.Mesh(p.solid, propMat); m.castShadow = cast; m.receiveShadow = true; g.add(m); }
-    if (p.glass) { const m = new THREE.Mesh(p.glass, propGlass); m.renderOrder = 2; g.add(m); }
-  }
-  if (opts.light) root.userData.light = { intensity: 1, distance: 8, ...opts.light };
-  if (opts.tick) { const ph = seed * 1.7; root.userData.tick = (dt, t) => opts.tick(kids, t + ph, dt); root.userData.tick(0, 0); }
+  const P = palette(house), v = (((variant ?? seed) % 3) + 3) % 3 | 0, { parts, opts } = sculpt(id, P, v), [w, h, d] = PROPS[id].size;
+  const { root, kids } = assemble(parts, id, opts.cast ?? (!PROPS[id].wall && h > 0.6 && Math.max(w, d, h) > 1.3));
+  if (opts.light) root.userData.light = { intensity: 16, distance: 9, ...opts.light };
+  if (opts.tick) { const ph = (seed % 97) * 1.7; root.userData.tick = (dt, t) => opts.tick(kids, t + ph, dt); root.userData.tick(0, 0); }
   return root;
 }
