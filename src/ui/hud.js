@@ -3,7 +3,7 @@ import { icon } from './icons.js'; import { cut, esc } from './letters.js'; impo
 const h = (s) => { const d = document.createElement('template'); d.innerHTML = s.trim(); return d.content.firstElementChild; };
 let eyeN = 0;
 export const eyeSvg = (a) => { const id = `eye${eyeN = (eyeN + 1) % 64}`, g = 3 + a * 14, u = (24 - g).toFixed(1), d = (24 + g * 0.85).toFixed(1); const lid = `M3 24Q24 ${u} 45 24Q24 ${d} 3 24Z`; return `<clipPath id="${id}"><path d="${lid}"/></clipPath><path d="${lid}" class="ey"/><g clip-path="url(#${id})"><circle cx="24" cy="24" r="${(5 + a * 2).toFixed(1)}" class="pu"/><circle cx="22" cy="21.5" r="1.8" fill="var(--cream)"/></g><path d="M3 24Q24 ${u} 45 24M8 ${(19 - a * 4).toFixed(1)}L4 ${(15 - a * 5).toFixed(1)}M40 ${(19 - a * 4).toFixed(1)}L44 ${(15 - a * 5).toFixed(1)}M24 ${(21 - g * 0.5).toFixed(1)}V${(15 - g * 0.55).toFixed(1)}" class="li"/>`; };
-export const pips = (room, total = 5) => Array.from({ length: total }, (_, i) => `<i class="${i + 1 < room ? 'done' : i + 1 === room ? 'now' : ''}">${i + 1 < room ? icon('nest') : i + 1 === room ? icon('rat') : ''}</i>`).join('');
+export const pips = (room, total = 5) => Array.from({ length: total }, (_, i) => `<i class="${i + 1 < room ? 'done' : i + 1 === room ? 'now' : ''}">${i + 1 < room ? icon('nest') : i + 1 === room ? icon('pip') : ''}</i>`).join('');
 
 export function buildHud(root, onPause) {
   const el = h(`<div class="hud" hidden>

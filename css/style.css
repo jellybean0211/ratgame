@@ -192,7 +192,7 @@ kbd.tb { padding: .1em .2em; min-width: 0; border-radius: 48% 52% 50% 46%; borde
 .bump { animation: bump .32s var(--out); } .combo.bump { animation: slam .3s var(--pop); } .in { animation: slideR .45s var(--pop); } .shake { animation: thud .3s; }
 @keyframes slideR { from { transform: translateX(3em); opacity: 0; } }
 @keyframes hop { 0%, 14%, 100% { transform: translateY(0); } 5% { transform: translateY(-9%); } 10% { transform: translateY(2%); } }
-@keyframes peek { 0%, 60%, 100% { transform: none; } 66%, 88% { transform: translateY(2.7em); } }
+@keyframes peek { 0%, 60%, 100% { transform: none; opacity: 1; } 65% { transform: translateY(2.7em); opacity: 1; } 66%, 88% { transform: translateY(2.7em); opacity: 0; } 89% { transform: translateY(2.7em); opacity: 1; } }
 @keyframes beat { 50% { transform: scale(1.18); } }
 @keyframes fall { 0% { transform: none; } 30% { transform: translateY(-.5em) rotate(-14deg); opacity: 1; } 100% { transform: translateY(2.4em) rotate(30deg); opacity: 0; } }
 @keyframes jit { from { transform: translate(-.06em, .04em) rotate(-1.2deg); } to { transform: translate(.06em, -.04em) rotate(1.2deg); } }

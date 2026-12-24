@@ -93,7 +93,7 @@ export default [
         enemies: [['dustbunny', 23.6, 4.4]],
         humans: [{ path: [[26.4, -2.8], [26.4, 0.4], [9, 0.4], [9, -2.8]], speed: 0.65 }],
         breakables: [['vase', 31.4, 6.6, { hold: 'heart' }], ['pot', 6.2, -4, { hold: 'cheese' }]],
-        tips: [[1.5, 'Hold C to sneak. Small quiet rats are hard to notice.'], [8, 'Under the table, all she sees is tablecloth.'], [15, 'Spotted? Break her line of sight and stay hidden.'], [24, 'Wait until she turns away, then dash for the hole.']],
+        tips: [[1.5, 'Hold C to sneak. Small quiet rats are hard to notice.'], [8, 'Nobody ever looks under their own table. Use that.'], [15, 'Spotted? Break her line of sight and stay hidden.'], [24, 'Wait until she turns away, then dash for the hole.']],
       },
       { // showdown in the kitchen
         name: 'The Rolling Pin Diplomacy', w: 32, dark: false,
@@ -303,7 +303,7 @@ export default [
         enemies: [['gecko', 21, -4.4], ['roach', 33.4, 3.6]],
         humans: [{ path: [[31, -3.4], [31, 4], [23, 4], [23, -2], [15, -2], [15, 4], [15, -2], [23, -2], [23, 4], [31, 4]], speed: 0.95 }],
         breakables: [['vase', 9, 6.6, { hold: 'heart' }], ['vase', 33.6, -6.6, { hold: 'cheese' }]],
-        tips: [[2, 'Odette slaloms between the tables. Hide under one while she passes.'], [21.5, 'That last cake has no tablecloth to hide under. Bold.']],
+        tips: [[2, 'Odette slaloms between the tables. Hide under one while she passes.'], [21.5, 'That cake on the pedestal has nowhere to hide nearby. Bold.']],
       },
       {
         name: 'The Proof Is in the Pudding', w: 32, dark: false,

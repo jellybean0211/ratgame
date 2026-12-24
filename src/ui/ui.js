@@ -27,7 +27,7 @@ const panel = (title, body, foot = '', cls = '') => `<div class="panel paper pBi
 
 const BITE = [[383, -4], [403, 9], [418, 30]], hole = (id, r) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-30" y="-30" width="520" height="200"><path d="M-30-30h520v200h-520Z" fill="#fff"/>${BITE.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</mask>`;
 const bitten = () => cut('Crumb', { jitter: 1.5 }).replace(/(<svg[^>]*>)/, `$1${hole('biteA', 12)}${hole('biteB', 20)}`).replace('class="cb"', 'class="cb" mask="url(#biteA)"').replace('class="cs"', 'class="cs" mask="url(#biteA)"').replace('class="cf"', 'class="cf" mask="url(#biteB)"');
-const LOGO = () => `<div class="logo" role="img" aria-label="Crumb Street"><div class="lg-rat">${icon('ratCheese')}</div><div class="lg-1">${bitten()}</div><div class="lg-2">${cut('Street', { jitter: 1.3 })}</div><svg class="lg-bits" viewBox="0 0 60 40" aria-hidden="true"><g fill="var(--cheese)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"><path d="M6 8l9-4 5 8-8 5ZM30 20l7-3 4 6-6 5ZM14 28l5-2 2 5-5 2Z"/></g></svg></div>`;
+const LOGO = () => `<div class="logo" role="img" aria-label="Crumb Street"><div class="lg-rat">${icon('pip')}</div><div class="lg-1">${bitten()}</div><div class="lg-2">${cut('Street', { jitter: 1.3 })}</div><svg class="lg-bits" viewBox="0 0 60 40" aria-hidden="true"><g fill="var(--cheese)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"><path d="M6 8l9-4 5 8-8 5ZM30 20l7-3 4 6-6 5ZM14 28l5-2 2 5-5 2Z"/></g></svg></div>`;
 
 let titleS = null, pauseS = null;
 function confirmBox(title, text, yes, no, fn) { const s = screen('confirm', panel(title, `<p>${text}</p>`, btn('back', no, { first: true }) + btn('yes', yes, { cls: 'hotb' }), 'slim'), { back: () => { audio.sfx('ui_back'); s.close(); }, label: title }, { back: () => s.close(), yes: () => { s.close(); fn(); } }); }
@@ -141,7 +141,7 @@ export const ui = {
       const show = (k) => { n = k; A.textContent = full.slice(0, n); Z.textContent = full.slice(n); box.classList.toggle('ready', n >= full.length); if (n >= full.length) clearInterval(timer); };
       const line = () => {
         const d = lines[i], pip = d.who === 'pip', name = d.name || (pip ? 'Pip' : 'Homeowner'); full = String(d.text); pitch = pip ? 1.7 : 0.62 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 9) * 0.07;
-        box.classList.toggle('pip', pip); box.querySelector('.dl-i').innerHTML = pip ? icon('rat') : cut(name.replace(/^(The|Mr\.?|Miss|Dr\.?|Madame|Captain|Professor|Granny|Big|Chef|Old)\s+/i, '')[0] || '?', { jitter: 1.5 }); box.querySelector('.dl-who b').textContent = name; say(`${name}: ${full}`);
+        box.classList.toggle('pip', pip); box.querySelector('.dl-i').innerHTML = pip ? icon('pip') : cut(name.replace(/^(The|Mr\.?|Miss|Dr\.?|Madame|Captain|Professor|Granny|Big|Chef|Old)\s+/i, '')[0] || '?', { jitter: 1.5 }); box.querySelector('.dl-who b').textContent = name; say(`${name}: ${full}`);
         box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); show(calm() ? full.length : 0); clearInterval(timer); if (n >= full.length) return;
         let hold = 0; timer = setInterval(() => { if (hold > 0) { hold--; return; } const c = full[n]; show(n + 1); if (/[.!?]/.test(c) && n < full.length) hold = 8; else if (c === ',') hold = 4; if (n % 3 === 1 && /\w/.test(c)) audio.sfx('talk', { pitch: pitch * (0.94 + Math.random() * 0.12) }); }, 24);
       };

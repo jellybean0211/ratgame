@@ -1,10 +1,17 @@
 // Builds a whole house (5 abutting rooms) from data and runs its non-character entities.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROPS, propBoxes } from '../data/propCatalog.js'; import { mkBox, WalkField } from '../engine/physics.js';
 import { createProp, createBreakable, createHazard, createFood, createNest, createWire, createGate } from '../world/props.js'; import { buildRoomShell } from '../world/room.js'; import { audio } from '../audio/audio.js';
 import { Enemy } from './enemies.js'; import { Human } from './humans.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const M = new THREE.Matrix4(), QT = new THREE.Quaternion(), E = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+/** Bake a room's still furniture into one mesh per material. */
+function bake(grp, list) {
+  const by = new Map(), rel = new THREE.Matrix4(), made = []; grp.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(grp.matrixWorld).invert();
+  for (const m of list) m.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return; const k = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}|${Object.keys(o.geometry.attributes).sort()}|${!!o.geometry.index}`; (by.get(k) || by.set(k, []).get(k)).push(o); });
+  for (const os of by.values()) { if (os.length < 2) continue; const gs = os.map((o) => o.geometry.clone().applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld))), g = mergeGeometries(gs); gs.forEach((q) => q.dispose()); if (!g) continue; const f = os[0], q = new THREE.Mesh(g, f.material); q.castShadow = f.castShadow; q.receiveShadow = f.receiveShadow; q.renderOrder = f.renderOrder; grp.add(q); made.push(g); for (const o of os) o.removeFromParent(); }
+  return made;
+}
 /** pooled spinning cheese bits */
 export class Crumbs {
   constructor(scene) { const s = new THREE.Shape([[-0.2, -0.15], [0.24, -0.15], [-0.2, 0.17]].map((p) => new THREE.Vector2(...p))), g = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }); g.translate(0, 0, -0.1); this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#ffc52e', emissive: '#c96a00', emissiveIntensity: 0.32, roughness: 0.45 }), 420); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.count = 0; scene.add(this.mesh); this.l = []; }
@@ -50,7 +57,7 @@ export class Room {
     B(-T / 2, 0, -8, T / 2, 11, -2, { door: true }); B(-T / 2, 0, 2, T / 2, 11, 8, { door: true }); B(-T / 2, 4, -2, T / 2, 11, 2, { door: true });
     this.gate = createGate(); this.gate.root.position.set(ox + def.w, 0, 0); this.gateBox = B(def.w - 0.4, 0, -2, def.w + 0.4, 11, 2, { door: true }); this.gateO = 0; g.scene.add(this.gate.root);
     if (i === 0) { B(-0.6, 0, -8, 0.3, 11, 8, { door: true }); } if (i === 4) { B(def.w - T / 2, 0, -8, def.w + 1, 11, -2, { door: true }); B(def.w - T / 2, 0, 2, def.w + 1, 11, 8, { door: true }); }
-    let n = 0; for (const [id, x, z, o = {}] of def.props || []) { const P = PROPS[id]; const zz = P.wall ? -7.9 + P.size[2] / 2 : z, y = o.y ?? P.y ?? 0, m = createProp(id, { house, seed: house.id * 1000 + i * 100 + n++, variant: o.variant }); m.position.set(x, y, zz); m.rotation.y = (o.rot || 0) * Math.PI / 2; this.grp.add(m); for (const b of propBoxes(id, x, zz, o.rot || 0, y)) this.boxes.push(mkBox([b.min[0] + ox, b.min[1], b.min[2]], [b.max[0] + ox, b.max[1], b.max[2]])); const L = m.userData.light; if (L) { const p = L.pos || [0, 1, 0]; this.lights.push({ x: ox + x + p[0], y: y + p[1], z: zz + p[2] + 0.5, color: L.color || '#ffc98a', intensity: L.intensity ?? 20, distance: L.distance ?? 12 }); } if (m.userData.tick) this.ticks.push(m.userData.tick); }
+    let n = 0; const still = []; for (const [id, x, z, o = {}] of def.props || []) { const P = PROPS[id]; const zz = P.wall ? -7.9 + P.size[2] / 2 : z, y = o.y ?? P.y ?? 0, m = createProp(id, { house, seed: house.id * 1000 + i * 100 + n++, variant: o.variant }); m.position.set(x, y, zz); m.rotation.y = (o.rot || 0) * Math.PI / 2; this.grp.add(m); for (const b of propBoxes(id, x, zz, o.rot || 0, y)) this.boxes.push(mkBox([b.min[0] + ox, b.min[1], b.min[2]], [b.max[0] + ox, b.max[1], b.max[2]])); const L = m.userData.light; if (L) { const p = L.pos || [0, 1, 0]; this.lights.push({ x: ox + x + p[0], y: y + p[1], z: zz + p[2] + 0.5, color: L.color || '#ffc98a', intensity: L.intensity ?? 20, distance: L.distance ?? 12 }); } if (m.userData.tick) this.ticks.push(m.userData.tick); else still.push(m); } this.baked = bake(this.grp, still);
     this.base = this.boxes.length; this.nest = createNest(); const nx = def.nest?.[0] ?? def.w * 0.5, nz = def.nest?.[1] ?? 1; this.np = { x: ox + nx, y: 0, z: nz }; this.nest.root.position.set(this.np.x, 0, nz); this.nest.root.visible = this.kind !== 'boss'; g.scene.add(this.nest.root); this.nestP = 0; g.scene.add(this.grp);
   }
   field() { return this._f ||= new WalkField(this.ox, this.w, this.boxes.filter((b) => !b.ref && b.vx === undefined)); }
@@ -81,7 +88,7 @@ export class Room {
     if (this.kind !== 'boss') { this.nest.update(dt); if (this.done && !this.built) { this.glow?.tick(g.time); if (this.glow) this.glow.mesh.scale.setScalar(3 + Math.sin(g.time * 4) * 0.4); if (Math.random() < dt * 8) g.fx.add({ x: this.np.x + rnd(-0.9, 0.9), y: 0.2, z: this.np.z + rnd(-0.6, 0.6), vy: 2.4, kind: 'spark', color: '#ffe27a', size: 0.5, life: 0.9, drag: 0 }); if (g.pl.st === 'move' && g.pl.grounded && !g.pl.rush && Math.hypot(p.x - this.np.x, p.z - this.np.z) < 1.5 && p.y < 1) g.buildNest(this); } }
   }
   open(dt) { if (this.built && this.gateO < 1) { this.gateO = Math.min(1, this.gateO + dt * 1.4); this.gate.set(this.gateO); if (this.gateO > 0.35) this.gateBox.off = true; } }
-  dispose() { this.clear(); this.glow?.remove(); this.shell.dispose?.(); for (const o of [this.grp, this.gate.root, this.nest.root]) this.g.scene.remove(o); }
+  dispose() { this.clear(); this.glow?.remove(); this.shell.dispose?.(); for (const g of this.baked) g.dispose(); for (const o of [this.grp, this.gate.root, this.nest.root]) this.g.scene.remove(o); }
 }
 export class Stage {
   constructor(g, house, data) { this.g = g; this.house = house; this.data = data; this.rooms = []; this.crumbs = new Crumbs(g.scene); this.len = 0; }
