@@ -19,7 +19,7 @@ export const input = {
       x += dz(gp.axes[0]) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); z += dz(gp.axes[1]) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
       now.jump ||= b(0); now.gulp ||= b(2) || b(7); now.action ||= b(1); now.dodge ||= b(5) || b(3); now.sneak ||= b(6) || b(4); now.pause ||= b(9);
     }
-    const t = this.touch; if (t) { x += t.x || 0; z += t.y || 0; for (const b of ['jump', 'gulp', 'action', 'dodge', 'sneak', 'pause']) now[b] ||= !!t[b]; }
+    const t = this.touch; if (t) { x += t.x || 0; z += t.y || 0; for (const b of ['jump', 'gulp', 'action', 'dodge', 'sneak', 'pause']) now[b] ||= !!t[b]; const m = Math.hypot(t.x || 0, t.y || 0); if (t.active && m > 0.05 && m < 0.55) { now.sneak = true; const k = 0.9 / m; x *= k; z *= k; } }
     if (this.bot) { x = this.bot.x || 0; z = this.bot.z || 0; for (const b of BTN) now[b] = !!this.bot[b]; }
     const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; } this.x = x; this.z = z;
     for (const b of BTN) { const h = !!now[b], p = !!this._prev[b]; this.held[b] = h; this.pressed[b] = h && !p; this.released[b] = !h && p; this._prev[b] = h; }

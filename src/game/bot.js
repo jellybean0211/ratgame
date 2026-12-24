@@ -1,5 +1,5 @@
 // Auto-player used by tools/playthrough.mjs: presses the same buttons a person would, to prove every room can be finished.
-import { input } from '../engine/input.js'; import { reachability } from './nav.js'; import { angDiff } from './player.js';
+import { input } from '../engine/input.js'; import { reachability } from './nav.js'; import { angDiff } from './player.js'; import { UPGRADES } from './game.js';
 export function stubUI() { const no = () => {}, hud = { show: no, set: no }, touch = {}; const base = { hud, touch, init: no, dialog: async () => {}, results: async () => {}, upgrades: async (l) => l[Math.floor(Math.random() * l.length)].id, card: async () => {}, wipe: async (f) => { await f(); }, ending: () => { window.BOT.ended = true; } }; return new Proxy(base, { get: (o, k) => o[k] ?? no }); }
 export class Bot {
   constructor(g, o) { this.g = g; this.o = o; this.out = {}; this.path = null; this.i = 0; this.stuck = 0; this.last = { x: 0, z: 0 }; this.repath = 0; this.n = 0; this.jt = 0; }
@@ -52,7 +52,7 @@ export class Bot {
 }
 export async function runBot(g, q) {
   const B = window.BOT = { log: [], done: false, rooms: 0 }, from = +(q.get('from') || 1), to = +(q.get('to') || 20), only = +(q.get('room') || 0), limit = +(q.get('limit') || 110), god = q.get('god') === '1'; g.fast = true; g.god = god; g.bot = new Bot(g, { gold: q.get('gold') === '1' }); g.save.up = {}; g.save.gold = {}; g.settings.assist = q.get('assist') === '1';
-  const start = async (h, r) => { g.save.house = h; g.save.room = r; g.pl.refresh(true); g.epoch = (g.epoch || 0) + 1; g.waits.length = 0; await g.loadHouse(h, r); }; const S = +(q.get('steps') || 240);
+  const grow = (h) => { g.save.up = {}; for (let i = 1; i < h; i++) { const pool = UPGRADES.filter((u) => (g.save.up[u.id] || 0) < u.max); const u = pool[(i * 7) % pool.length]; g.save.up[u.id] = (g.save.up[u.id] || 0) + 1; } }; const start = async (h, r) => { grow(h); g.save.house = h; g.save.room = r; g.pl.refresh(true); g.epoch = (g.epoch || 0) + 1; g.waits.length = 0; await g.loadHouse(h, r); }; const S = +(q.get('steps') || 240);
   try { await start(from, only ? only - 1 : 0); let cur = `${from}-${g.room.i}`, t = 0, c0 = g.save.caught, h0 = g.stats.hits;
     for (;;) {
       for (let i = 0; i < S; i++) { g.step(1 / 60); if (g.mode === 'play') t += 1 / 60; await null; } await new Promise((r) => setTimeout(r, 0)); if (Number.isNaN(g.pl.pos.x)) throw new Error('NaN position in ' + cur); if (B.ended) { B.log.push(`${cur} ENDING after ${t.toFixed(0)}s`); break; }
