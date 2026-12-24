@@ -15,7 +15,9 @@ export class FX {
           if(k==0){ a=smoothstep(.5,.36,r); col*=.86+.3*smoothstep(-.3,.4,p.y-p.x*.4); } else if(k==1){ a=star(p); col+=.35*smoothstep(.3,.0,r); } else if(k==2) a=smoothstep(.5,.46,r)*smoothstep(.34,.4,r);
           else if(k==3){ vec2 q=vec2(abs(p.x)*1.15,p.y*1.15-.06); a=smoothstep(.02,-.02,length(q-vec2(.16,.1))-.19); a=max(a, step(abs(p.x)*1.15+abs(p.y+.02)*.95,.32)*step(p.y,.12)); }
           else if(k==4) a=pow(max(0.,1.-r*2.),2.)*1.6; else if(k==5){ a=smoothstep(.02,-.02,length(p*vec2(1.3,1.)+vec2(0,.08))-.26); } else { a=smoothstep(.02,-.02,length(p*vec2(1.,2.1))-.36); }
-          if(a*vC.a<.01) discard; gl_FragColor=vec4(col, clamp(a,0.,1.)*vC.a); #include <colorspace_fragment>
+          if(a*vC.a<.01) discard; gl_FragColor=vec4(col, clamp(a,0.,1.)*vC.a);
+#include <colorspace_fragment>
+
         }` });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts); this.scene = scene; this.c = new THREE.Color(); this.dec = [];
   }
@@ -48,7 +50,9 @@ export class FX {
         else if(uK<2.5){ float ch=fract(v.y*3.-abs(v.x)*.5-uT*1.5); a=.25+.35*step(.5,ch)+.7*smoothstep(.86,.95,abs(v.x)); }
         else if(uK<3.5){ if(r>1.) discard; a=smoothstep(.72,.95,r)*(1.-smoothstep(.97,1.,r))*1.6; }
         else { a=smoothstep(1.,.2,r); }
-        gl_FragColor=vec4(c,clamp(a*uA,0.,1.)); #include <colorspace_fragment>
+        gl_FragColor=vec4(c,clamp(a*uA,0.,1.));
+#include <colorspace_fragment>
+
       }` });
     const m = new THREE.Mesh(FX.plane, mat); m.renderOrder = 2; m.scale.set(o.w ?? (o.r ?? 1) * 2, 1, o.h ?? (o.r ?? 1) * 2); if (o.pos) m.position.set(o.pos.x, (o.pos.y ?? 0) + 0.04, o.pos.z); if (o.rot) m.rotation.y = o.rot; this.scene.add(m);
     const d = { mesh: m, mat, t: 0, set: (f) => { mat.uniforms.uF.value = f; }, tick: (t) => { mat.uniforms.uT.value = t; }, color: (c) => mat.uniforms.uC.value.set(c), remove: () => { if (d.gone) return; d.gone = true; this.scene.remove(m); mat.dispose(); } };

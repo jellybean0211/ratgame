@@ -46,8 +46,8 @@ const seat = (b, P, w, h, arm, n, v, y0) => { // sofa family
   const c = v === 2 ? P.cloth2 : P.cloth, d = sh(c, 0.72), pip = v === 2 ? P.cloth : sh(c, 1.35), in_ = w - arm * 2, cw = in_ / n;
   F.feet(b, w - 0.6, 2.2, y0 + 0.06, P.wood2, 0.17); b.puff(0, y0, 0, w - 0.06, 0.66, 2.72, d, { r: 0.14, b: 0.02 }); b.puff(0, y0 + 0.3, -1.08, w - 0.2, h - y0 - 0.32, 0.62, d, { r: 0.24, b: 0.04 });
   for (let i = 0; i < n; i++) { const x = -in_ / 2 + cw * (i + 0.5); b.puff(x, 0.96, 0.3, cw - 0.03, 0.56, 2.14, c, { r: 0.16, b: 0.03, nb: 1 }); F.piping(b, x, 1.3, 0.3, cw - 0.06, 2.12, pip, { e: 0.14, r: 0.028 });
-    b.puff(x, 1.44, -0.86, cw - 0.04, h - 1.44, 0.6, c, { r: 0.24, b: 0.07, rot: [-0.06, 0, b.r(-0.015, 0.015)] }); b.ball(x, 1.5 + (h - 1.5) * 0.52, -0.53, [0.08, 0.08, 0.04], pip, { h: 3, seg: 7 }); }
-  for (const s of [-1, 1]) { b.puff(s * (w / 2 - arm / 2), y0 + 0.1, 0.12, arm, 2.2 - y0 - 0.1, 2.52, c, { r: Math.min(0.26, arm * 0.45), b: 0.02 }); b.lathe(s * (w / 2 - arm / 2), 1.92, 1.36, [[arm * 0.42, -0.04], [arm * 0.42, 0.03], [arm * 0.3, 0.05], [0, 0.05]], pip, { seg: 12, axis: 'z' }); }
+    b.puff(x, 1.44, -0.88, cw - 0.01, h - 1.44, 0.66, c, { r: 0.2, b: 0.05, rot: [-0.06, 0, b.r(-0.015, 0.015)] }); b.ball(x, 1.5 + (h - 1.5) * 0.52, -0.53, [0.08, 0.08, 0.04], pip, { h: 3, seg: 7 }); }
+  for (const s of [-1, 1]) { b.puff(s * (w / 2 - arm / 2), y0 + 0.1, 0.12, arm, 2.2 - y0 - 0.1, 2.52, c, { r: Math.min(0.26, arm * 0.45), b: 0.02 }); b.lathe(s * (w / 2 - arm / 2), 1.92, 1.36, [[arm * 0.42, -0.04], [arm * 0.42, 0.03], [arm * 0.3, 0.05], [0, 0.05]], sh(c, 0.85), { seg: 12, axis: 'z' }); }
 };
 T.sofa = (b, P, v) => {
   seat(b, P, 6.4, 3, 0.6, v === 1 ? 2 : 3, v, 0.36); const q = P.theme === 'grime' ? P.cloth2 : { ...striped(P.cloth2.c) }; // knitted throw over the back corner
@@ -90,7 +90,7 @@ T.stove = (b, P, v) => {
   b.box(0, 0.86, 1.1, 2.9, 1.5, 0.14, p, { r: 0.07 }); b.box(0, 1.06, 1.16, 2.1, 0.86, 0.06, P.steel, { r: 0.03 }); b.box(0, 1.12, 1.18, 1.94, 0.74, 0.06, lit('#ff9a3c', 0.5), { r: 0.02 }); for (const y of [1.3, 1.55]) b.box(0, y, 1.21, 1.94, 0.03, 0.02, d, { r: 0 }); b.puff(0, 1.14, 1.2, 0.8, 0.28, 0.04, sh(P.wood, 0.7), { r: 0.1, b: 0 });
   F.pull(b, 0, 2.18, 1.16, 2.3, P.metal); b.box(0, 0.32, 1.1, 2.9, 0.44, 0.12, sh(p, 0.85), { r: 0.05 }); F.pull(b, 0, 0.56, 1.14, 0.8, P.metal);
   for (let i = 0; i < 5; i++) { b.cyl(-1.24 + i * 0.62, 2.68, 1.16, 0.17, 0.12, d, { axis: 'z', seg: 10 }); b.box(-1.24 + i * 0.62, 2.68, 1.23, 0.04, 0.14, 0.03, P.white, { r: 0 }); }
-  for (const x of [-0.8, 0.8]) for (const z of [-0.52, 0.52]) { b.cyl(x, 3.14, z, 0.52, 0.03, P.iron, { seg: 16, bev: 0.01 }); b.torus(x, 3.175, z, 0.36, 0.025, d, { seg: 4, n: 14 }); b.torus(x, 3.175, z, 0.2, 0.025, x > 0 && z > 0 ? lit('#ff5a2a', 0.8) : d, { seg: 4, n: 10 }); for (const a of [0, PI / 2]) b.box(x, 3.165, z, 1.0, 0.035, 0.06, d, { r: 0.01, rot: [0, a + PI / 4, 0] }); }
+  for (const x of [-0.8, 0.8]) for (const z of [-0.52, 0.52]) { b.cyl(x, 3.14, z, 0.52, 0.03, P.iron, { seg: 16, bev: 0.01 }); b.torus(x, 3.175, z, 0.36, 0.025, d, { seg: 3, n: 14 }); b.torus(x, 3.175, z, 0.2, 0.025, x > 0 && z > 0 ? lit('#ff5a2a', 0.8) : d, { seg: 3, n: 10 }); for (const a of [0, PI / 2]) b.box(x, 3.165, z, 1.0, 0.035, 0.06, d, { r: 0.01, rot: [0, a + PI / 4, 0] }); }
 };
 T.fridge = (b, P, v) => {
   const p = v === 1 ? P.white : { ...P.paint, ro: 0.28 }, d = sh(p, 0.85); b.loft(0, 0.2, -0.08, 3.16, 2.54, 0.42, [[0.1, 0], [0, 0.12], [0, 6.62], [0.1, 6.75], [0.3, 6.8]], d); b.box(0, 0, -0.1, 2.8, 0.3, 2.2, P.dark);

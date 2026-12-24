@@ -179,7 +179,7 @@ kbd.tb { padding: .1em .2em; min-width: 0; border-radius: 48% 52% 50% 46%; borde
   .card { bottom: 1.6em; } .c-t { font-size: 3.4em; } .c-t.long { font-size: 2.7em; } .banner { font-size: 3.6em; top: 33%; } .banner.long { font-size: 2.9em; } #ui[data-device=touch] .tip { max-width: 27em; font-size: 1em; } .wriggle { bottom: 8%; } .w-t { font-size: 2.6em; } .dl { min-height: 6.6em; padding: 1.7em 2em 1.1em; } .cr-h { font-size: 3em; } .cr-in { padding-top: 12vh; }
 }
 
-@media (max-width: 380px) { .hn { display: none; } .hp i { width: 1.75em; height: 1.75em; } .r-gold { gap: .1em; } .r-gold .ic { width: 2.7em !important; height: 2.7em !important; } }
+@media (max-width: 380px) { .hn { display: none; } .pw-t b { display: none; } .bar { width: 3.4em; } .hp i { width: 1.75em; height: 1.75em; } .r-gold { gap: .1em; } .r-gold .ic { width: 2.7em !important; height: 2.7em !important; } }
 @media (max-width: 500px) and (max-height: 700px) { .page { gap: 1em; } .pow { gap: .7em; } .keys { gap: .9em; } }
 
 @keyframes fade { from { opacity: 0; } }

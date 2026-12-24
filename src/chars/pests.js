@@ -389,7 +389,7 @@ DEFS.dustbunny = () => {
       if (a === 'walk') { hop(c.ph - floor(c.ph), 0.2 + 0.14 * c.sp); P.p('armL', 0, 0.02, 0); P.p('armR', 0, 0.02, 0); }
       if (a === 'windup') { P.r('ear1L', -0.7 * t, 0, -0.3 * t); P.r('ear1R', -0.7 * t, 0, 0.3 * t); }
       if (a === 'attack') { const u = clamp(t / 0.6, 0, 1); P.p('root', 0, 4 * u * (1 - u) * 0.35, 0); P.r('ear1L', -0.8 * (1 - t), 0, 0); P.r('ear1R', -0.8 * (1 - t), 0, 0); P.p('armL', 0, 0.06 * (1 - t), 0.05); P.p('armR', 0, 0.06 * (1 - t), 0.05); }
-      if (a === 'inhaled' || a === 'defeat') for (const S of 'LR') { P.r('ft' + S, sin(T * 30 + (S === 'L' ? 0 : 2)) * 0.8, 0, 0); P.r('ear1' + S, -0.6, 0, sin(T * 21) * 0.2); if (a === 'defeat') P.p('ft' + S, 0, sm(0.05, 0.3, t) * 0.62 + 4 * clamp(t / 0.42, 0, 1) * (1 - clamp(t / 0.42, 0, 1)) * 0.5, 0); }
+      if (a === 'inhaled' || a === 'defeat') for (const S of 'LR') { P.r('ft' + S, sin(T * 30 + (S === 'L' ? 0 : 2)) * 0.8, 0, 0); P.r('ear1' + S, a === 'defeat' ? -0.6 - 0.75 * sm(0.2, 0.45, t) : -0.6, 0, sin(T * 21) * 0.2); if (a === 'defeat') P.p('ft' + S, 0, sm(0.05, 0.3, t) * 0.62 + 4 * clamp(t / 0.42, 0, 1) * (1 - clamp(t / 0.42, 0, 1)) * 0.5, 0); }
       if (a === 'stunned') { P.r('ear1L', 0.3, 0, -0.9); P.r('ear1R', 0.3, 0, 0.9); }
     },
   };
@@ -424,7 +424,7 @@ DEFS.roach = () => {
       const { t, T } = c; act(P, F, c, a, { legs: SIX, h: 0.34, top: 0.4, stride: 0.26 }); const w = (x, y) => { for (const [S, g] of [['L', 1], ['R', -1]]) { P.r('an1' + S, x + 0.08 * sin(T * 3 + g), 0, -g * y + 0.06 * sin(T * 2.2 + g * 2)); P.r('an2' + S, x * 0.8 + 0.12 * sin(T * 3.4 + g * 1.4), 0, 0); } }, el = (o, f = 0) => { for (const [S, g] of [['L', 1], ['R', -1]]) P.r('el' + S, -o * 0.55, g * o * 0.35, g * (o * 0.65 + f)); };
       if (a === 'windup') { w(-0.7 * t, -0.1); el(0.35 * t, 0.06 * sin(T * 60) * t); gait(P, 'L1', T * 3.2, 0.24, 0.1); gait(P, 'R1', T * 3.2 + 0.5, 0.24, 0.1); P.r('head', 0.12 * t, 0, 0); }
       else if (a === 'attack') { const k = 1 - sm(0.8, 1, t); for (const [n, o] of SIX) gait(P, n, T * 6 + o, 0.36 * k, 0.12 * k); w(-1.1 * k, 0); el(0.8 * k, 0.12 * sin(T * 70) * k); P.r('head', 0.3 * k, 0, 0); F.jaw = 0.35 * k; F.smile = k; F.lid = 0.25; }
-      else if (a === 'inhaled') { w(-0.9, 0.2); el(0.7, 0.2 * sin(T * 50)); } else if (a === 'defeat') { w(-0.3, 0.3); el(0.4 * (1 - t)); } else if (a === 'stunned') { w(0.6, 0.5); el(0.12); } else w(0, 0);
+      else if (a === 'inhaled') { w(-0.9, 0.2); el(0.7, 0.2 * sin(T * 50)); } else if (a === 'defeat') { w(-0.3 - 0.95 * sm(0.15, 0.42, t), 0.3); el(0.4 * (1 - t)); } else if (a === 'stunned') { w(0.6, 0.5); el(0.12); } else w(0, 0);
     },
   };
 };
@@ -434,7 +434,7 @@ DEFS.gecko = () => {
   const rig = { root: { p: [0, 0, 0] }, body: { parent: 'root', p: [0, 0.3, -0.05] }, head: { parent: 'body', p: [0, 0.4, 0.16] }, tail1: { parent: 'body', p: [0, 0.3, -0.3] }, tail2: { parent: 'tail1', p: [0, 0.3, -0.5] }, tail3: { parent: 'tail2', p: [0, 0.42, -0.68] }, tail4: { parent: 'tail3', p: [0, 0.62, -0.68] }, tongue: { parent: 'head', p: [0, 0.37, 0.4] }, tip: { parent: 'tongue', p: [0, 0.37, 0.4] } }, limbs = {};
   const LG = [[1, [0.18, 0.3, 0.08], [0.36, 0.34, 0.06], [0.38, 0.05, 0.2]], [2, [0.17, 0.28, -0.22], [0.38, 0.34, -0.16], [0.4, 0.05, -0.3]]];
   for (const [n, h, kn, f] of LG) limbRig(rig, limbs, n, 'body', h, kn, f, { end: true });
-  eyeRig(rig, [0.19, 0.61, 0.26], { yaw: 0.42, pitch: -0.05, s: [1, 1.05, 1] }); mouthRig(rig, [0, 0.4, 0.5], 0.22, { dir: [0, -1, -0.38] });
+  eyeRig(rig, [0.19, 0.61, 0.26], { yaw: 0.42, pitch: 0.04, s: [1, 1.05, 1] }); mouthRig(rig, [0, 0.4, 0.5], 0.22, { dir: [0, -1, -0.38] });
   const G = '#48b035', L = '#98dc62', C1 = '#fff0c4', O = '#ff9838';
   return {
     rig, limbs, height: 0.8, radius: 5, pace: 2.1, anims: ANIMS, gape: 0.15, lip: 0.05, chains: [['tail1', -0.8, 0.5], ['tail2', -1, 0.8], ['tail3', -1, 1], ['tail4', -1, 1.2]], muzzle: ['head', [0, 0.38, 0.6]],
@@ -449,7 +449,7 @@ DEFS.gecko = () => {
       for (const [n, , , f] of LG) for (const a of [-0.75, 0, 0.75]) k.ball([f[0] + sin(a) * 0.095, 0.034, f[2] + cos(a) * 0.1], [0.036, 0.03, 0.04], O, 'eL' + n, { mirror: true, seg: 7, rows: 5, m: SATIN });
       k.tube([[0, 0.32, -0.22], [0, 0.3, -0.36], [0, 0.29, -0.52], [0, 0.38, -0.68], [0, 0.55, -0.72], [0, 0.68, -0.62], [0, 0.65, -0.5], [0, 0.57, -0.52]], [0.13, 0.125, 0.105, 0.09, 0.075, 0.06, 0.045, 0.03], { bones: ['body', 'tail1', 'tail2', 'tail3', 'tail4', 'tail4', 'tail4', 'tail4'], bands: (t) => ((t * 21 | 0) % 6 > 3 ? O : G), seg: 9, sub: 3, m: SATIN });
       for (const [x, z, r] of [[0, -0.12, 0.05], [0.11, -0.02, 0.034], [-0.1, -0.24, 0.036], [0.09, -0.26, 0.026], [-0.11, 0.0, 0.03], [0.03, 0.2, 0.04], [-0.06, 0.32, 0.028]]) k.spot([x, 2, z], [0, -1, 0], r, x === 0 ? O : L, { m: SATIN, seg: 8 });
-      k.eyes([0.19, 0.61, 0.26], 0.135, { iris: '#ff9a1c', iris2: '#ffe15a', lid: '#4aa53a', ir: 0.82, pr: 0.56, slit: 0.42 });
+      k.eyes([0.19, 0.61, 0.26], 0.135, { iris: '#ff9a1c', iris2: '#ffe15a', lid: '#3f9a2f', lidEdge: '#1c4416', ir: 0.82, pr: 0.56, slit: 0.42 });
       k.mouth([0, 0.385], 0.24, { curve: 0.05, line: 0.016, nu: 18 });
       k.spot([0.045, 0.51, 1], [0, 0, -1], [0.014, 0.01], '#2f6a2a', { mirror: true, seg: 6 }); k.spot([0.235, 0.44, 1], [-0.2, 0, -1], [0.045, 0.028], '#ff9f8a', { mirror: true, seg: 8 });
       // tongue: stretches between two bones, reaches out in 'attack'
@@ -530,8 +530,8 @@ DEFS.wasp = () => {
       const m = new THREE.SkinnedMesh(geos.get('waspwings'), wingMat); m.bind(api.mesh.skeleton, new THREE.Matrix4()); m.boundingSphere = api.mesh.boundingSphere; api.root.add(m);
     },
     pose(P, F, c, a) {
-      const { t, T } = c; act(P, F, c, a, { legs: [['L1', 0], ['R1', 0.5], ['L2', 0.5], ['R2', 0]], h: 0.55, top: 0.36, bob: 0 }); const dead = a === 'defeat' ? sm(0.3, 0.5, t) : 0, fl = sin(T * 82) * (1 - dead), tired = a === 'stunned' ? 0.35 : 0;
-      for (const [S, g] of [['L', 1], ['R', -1]]) { P.r('wg' + S, 0, g * 0.25 * cos(T * 82), g * (0.15 + 0.75 * fl * (1 - tired) - dead * 0.8 - tired)); P.r('an1' + S, 0.1 * sin(T * 5 + g), 0, 0.08 * sin(T * 4)); }
+      const { t, T } = c; act(P, F, c, a, { legs: [['L1', 0], ['R1', 0.5], ['L2', 0.5], ['R2', 0]], h: 0.55, top: 0.46, bob: 0 }); const dead = a === 'defeat' ? sm(0.3, 0.5, t) : 0, fl = sin(T * 82) * (1 - dead), tired = a === 'stunned' ? 0.35 : 0;
+      for (const [S, g] of [['L', 1], ['R', -1]]) { P.r('wg' + S, 0, g * 0.25 * cos(T * 82), g * (0.15 + 0.75 * fl * (1 - tired) - dead * 0.8 - tired)); P.r('an1' + S, 0.1 * sin(T * 5 + g) - 1.1 * dead, 0, 0.08 * sin(T * 4)); }
       if (a !== 'defeat') P.p('root', 0.02 * sin(T * 2.3), 0.05 * sin(T * 3.7), 0);
       if (a === 'walk') { P.r('body', 0.18 * c.sp, 0, 0); P.r('ab1', 0.2, 0, 0); for (const S of 'LR') { P.p(S + '1', 0, -0.02, 0.02 * sin(T * 9)); } }
       if (a === 'windup') { const e = outBack(t * 1.4); P.p('body', 0, 0.2 * e, 0); P.r('ab1', -0.5 * e, 0, 0); P.r('ab2', -0.4 * e, 0, 0); for (const S of 'LR') P.p(S + '1', (S === 'L' ? 1 : -1) * 0.06 * e, 0.16 * e, -0.12 * e); }
@@ -566,10 +566,10 @@ DEFS.emberbug = () => {
       const fl = (r, h, c, c2, z) => k.tube([[0, 0.77, z], [0, 0.77 + h * 0.25, z], [0, 0.77 + h * 0.6, z], [0, 0.77 + h, z]], [r * 0.6, r, r * 0.62, 0.002], { bone: 'flame', colors: [c2, c, c, c2], seg: 9, sub: 3, m: [0.8, 0, 0.8] }); fl(0.09, 0.3, '#ff5a0a', '#ff9a14', -0.56); fl(0.058, 0.17, '#ffe27a', '#ffb81a', -0.505);
     },
     pose(P, F, c, a) {
-      const { t, T } = c; act(P, F, c, a, { legs: SIX, h: 0.34, top: 0.42, stride: 0.2, lift: 0.09 }); const fk = 1 + 0.14 * sin(T * 23) + 0.1 * sin(T * 37 + 1); let fs = 1, ck = 1; F.glow = 0.8 + 0.2 * sin(T * 4);
+      const { t, T } = c; act(P, F, c, a, { legs: SIX, h: 0.34, top: 0.46, stride: 0.2, lift: 0.09 }); const fk = 1 + 0.14 * sin(T * 23) + 0.1 * sin(T * 37 + 1); let fs = 1, ck = 1; F.glow = 0.8 + 0.2 * sin(T * 4);
       if (a === 'windup') { fs = 1 + t; ck = 1 + 0.42 * outBack(t * 1.3); F.glow = 1 + 1.6 * t; F.lid = 0.12; F.ly = 0; P.r('t1', 0.25 * t, 0, 0); P.r('t2', 0.3 * t, 0, 0); P.r('t3', 0.3 * t, 0, 0); P.r('stem', -0.3 * t, 0, 0); }
       if (a === 'attack') { const k = 1 - sm(0.82, 1, t); fs = 0.7; F.glow = 1 + 1.2 * k; F.jaw = k * (0.95 + 0.08 * sin(T * 40)); F.smile = 0; P.r('body', 0, 0.16 * sin(t * PI * 3) * k, 0); P.r('t1', -0.2 * k, 0, 0); P.r('stem', 0.5 * k, 0, 0); ck = 1 - 0.1 * k; }
-      if (a === 'stunned' || a === 'hurt') fs = 0.45; if (a === 'defeat') { fs = max(0.02, 1 - t * 2.4); F.glow = max(0.05, 1 - t * 2); } if (a === 'inhaled') { fs = 1.2; P.r('t2', 0.3 * sin(T * 29), 0.4 * sin(T * 25), 0); }
+      if (a === 'stunned' || a === 'hurt') fs = 0.45; if (a === 'defeat') { const l = sm(0.15, 0.42, t); P.r('t2', -0.45 * l, 0, 0); P.r('t3', -0.7 * l, 0, 0); P.r('stem', -1.1 * l, 0, 0); fs = max(0.02, 1 - t * 2.4); F.glow = max(0.05, 1 - t * 2); } if (a === 'inhaled') { fs = 1.2; P.r('t2', 0.3 * sin(T * 29), 0.4 * sin(T * 25), 0); }
       P.s('flame', fs * (2 - fk), fs * fk, fs); P.r('flame', 0.1 * sin(T * 9), 0, 0.12 * sin(T * 13)); for (const S of 'LR') P.s('chk' + S, ck, ck, ck); P.r('t2', 0.04 * sin(T * 2.2), 0.07 * sin(T * 2.7), 0); P.r('t3', 0.06 * sin(T * 2.2 - 0.6), 0.1 * sin(T * 2.7 - 0.7), 0);
     },
   };

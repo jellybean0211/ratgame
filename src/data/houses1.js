@@ -69,8 +69,8 @@ export default [
           ...on(3.2, ['toaster', 10, -7.2], ['kettle', 17.9, -7.2], ['pots', 19.2, -7], ['microwave', 21.2, -7.2]), ['plantSmall', 3.8, -6.8], ['sack', 28.6, -7.1, { y: 2.3 }],
           ['sack', 23.4, -4.6], ['crate', 25.6, -4.9], ['rug', 22, 1.4], ['table', 22, 4], ['stool', 18.1, 5.2], ['sack', 29.6, 6.6],
         ],
-        lines: [[4, 0, 1, 5.6, 2, 3.2, 3], [10.2, 3.4, 1.9, 13.6, 3.4, 1.4, 4], [15, 2.8, 1.2, 18, 2.8, 1.2, 4], [13, 3.2, -6.2, 16.4, 3.2, -6.2, 4], [25.6, 0, 1, 27.4, 0, 2, 3]],
-        crumbs: [[11.4, 0.8, -4.1], [11.4, 1.6, -5.1], [9.8, 7, -7.1], [25.6, 1.9, -4.9], [23.4, 1.7, -4.6], [20.2, 2.9, 3.6]],
+        lines: [[4, 0, 1, 5.6, 2, 3.2, 3], [10.8, 3.3, 1.9, 11.5, 3.5, 1.8, 2], [15, 2.8, 1.2, 18, 2.8, 1.2, 4], [13, 3.2, -6.2, 16.4, 3.2, -6.2, 4], [25.6, 0, 1, 27.4, 0, 2, 3]],
+        crumbs: [[11.4, 0.8, -4.1], [11.4, 1.6, -5.1], [9.8, 7, -7.1], [25.6, 1.9, -4.9], [23.4, 1.7, -4.6], [20.2, 2.9, 3.6], [13.3, 3.4, 1.4]],
         golden: [6.6, 7, -6.4],
         food: [['cookie', 8.4, 2.9, 2.2], ['sandwich', 12, 3.2, -6.4], ['cake', 22.6, 2.9, 4], ['donut', 22.6, 4.85, -7.1], ['sausage', 27, 6, -7]],
         enemies: [['dustbunny', 14, -1.6], ['roach', 20, -2.4]],
@@ -198,7 +198,7 @@ export default [
         enemies: [['roach', 30.6, -1.6]],
         hazards: [['mousetrap', 21.6, -5]],
         breakables: [['box', 28.2, 6.6, { hold: 'heart' }], ['box', 7.6, 6.8, { hold: 'cheese' }]],
-        tips: [[1.5, 'Stand beside a wire and press J to bite through it.'], [9, 'Doug walks in circles looking for the remote. It is his cardio.'], [18, 'Keep the furniture between you and him.']],
+        tips: [[1.5, 'Stand right beside a wire and Pip will gnaw through it.'], [9, 'Doug walks in circles looking for the remote. It is his cardio.'], [18, 'Keep the furniture between you and him.']],
       },
       {
         name: 'Couch Versus Potato', w: 32, dark: false,
@@ -445,7 +445,7 @@ export default [
         objective: { kind: 'reach', text: 'Slip through the portrait hall' },
         nest: [34.6, 4.4],
         props: [
-          wl('window', 3.2), wl('curtain', 3.2), ...row(6.4, 'cabinet', 1.4, 'dresser', 1.4, 'fireplace', 1.4, 'dresser', 1.6, 'cabinet', 1.4, 'grandClock'), wl('painting', 7.9, 5.4), wl('painting', 12.8, 5), wl('painting', 17, 6.6), wl('painting', 19.8, 6.6), wl('painting', 24.6, 5), wl('painting', 29.7, 5.4), wl('painting', 36.4, 4.6),
+          wl('window', 3.2), wl('curtain', 3.2), ...row(6.4, 'cabinet', 1.4, 'dresser', 1.4, 'fireplace', 1.4, 'dresser', 1.6, 'cabinet', 1.4, 'grandClock'), wl('painting', 7.9, 5.4), wl('painting', 12.8, 5), wl('painting', 17, 6.6), wl('painting', 19.8, 6.6), wl('painting', 24.6, 5), wl('painting', 29.7, 5.4), wl('painting', 36.4, 4.6), wl('painting', 10.4, 7.8), wl('painting', 27.1, 7.8),
           ...on(3, ['lampTable', 11.6, -7], ['candles', 25.8, -7]), ['trophy', 18.4, -7.3, { y: 5 }],
           ['roundTable', 15.2, -1], ['roundTable', 28.6, -1], ['armchair', 9, 5.6], ['sofa', 21.8, 5.4], ['chest', 29, 6.8], ['rug', 11.6, 2], ['rug', 21.6, -1], ['basket', 1.8, -6.6], ['plantSmall', 15.6, 7], ['candles', 26.4, 6.8], ['chest', 36.4, 7],
         ],

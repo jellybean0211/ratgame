@@ -58,7 +58,7 @@ function gridGeo(nu, nv, fn, wrap) { // (nu x nv) points; wrap closes u
   for (let j = 0; j < nv - 1; j++) for (let i = 0; i < (wrap ? nu : nu - 1); i++) { const a = j * nu + i, b = j * nu + (i + 1) % nu, c = b + nu, d = a + nu; idx.push(a, b, c, a, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-function outward(g) { // make sure a (near) closed shape faces out
+export function outward(g) { // make sure a (near) closed shape faces out
   const p = g.attributes.position.array, ix = g.index.array, n = g.attributes.normal.array; let vol = 0, cx = 0, cy = 0, cz = 0; const N = p.length / 3;
   for (let i = 0; i < p.length; i += 3) { cx += p[i]; cy += p[i + 1]; cz += p[i + 2]; } cx /= N; cy /= N; cz /= N;
   for (let i = 0; i < ix.length; i += 3) { v1.fromArray(p, ix[i] * 3); v2.fromArray(p, ix[i + 1] * 3); v3.fromArray(p, ix[i + 2] * 3); v1.x -= cx; v1.y -= cy; v1.z -= cz; v2.x -= cx; v2.y -= cy; v2.z -= cz; v3.x -= cx; v3.y -= cy; v3.z -= cz; vol += v1.dot(v2.cross(v3)); }
@@ -66,7 +66,7 @@ function outward(g) { // make sure a (near) closed shape faces out
   return g;
 }
 function tubeGeo(pts, rad, o = {}) {
-  const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), !!o.closed, 'centripetal'), n = o.n || (pts.length - 1) * 4, sides = o.sides || 8, flat = o.flat ?? 1;
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), !!o.closed, 'centripetal'), n = o.n || (pts.length - 1) * 3, sides = o.sides || 7, flat = o.flat ?? 1;
   const R = Array.isArray(rad) ? (t) => { const x = t * (rad.length - 1), i = Math.min(rad.length - 2, x | 0); return rad[i] + (rad[i + 1] - rad[i]) * (x - i); } : () => rad;
   const rings = []; // [t, offset along tangent, radius]
   if (!o.closed) rings.push([0, -0.98, 0.15], [0, -0.7, 0.7]); for (let i = 0; i < n + (o.closed ? 0 : 1); i++) rings.push([i / n, 0, 1]); if (!o.closed) rings.push([1, 0.7, 0.7], [1, 0.98, 0.15]);
@@ -89,6 +89,32 @@ function boxGeo(size, round = 0.05, seg = 3) {
   return g;
 }
 
+// ---------- hidden-surface removal: drop triangles buried inside a layer that moves with them ----------
+const GROUP = { chest: 1, spine: 1, belly: 1, hips: 1, head: 2, neck: 2 };
+function solidOf(blobs, bone) { // light copy of the sculpt field; null when it spans moving joints
+  const out = []; let grp = 0;
+  for (const b of blobs) {
+    if (b.op === 'paint') continue; if (b.op !== 'cut') { const g = GROUP[b.bone || bone]; if (!g || (grp && g !== grp)) return null; grp = g; }
+    for (const s of b.mirror ? [1, -1] : [1]) { const c = { t: b.s || 'ball', cut: b.op === 'cut', k: b.k ?? 0.1 }, f = (a) => [a[0] * s, a[1], a[2]];
+      if (c.t === 'limb') { c.a = f(b.a); const e = f(b.b); c.d = [e[0] - c.a[0], e[1] - c.a[1], e[2] - c.a[2]]; c.l = c.d[0] ** 2 + c.d[1] ** 2 + c.d[2] ** 2 || 1e-9; c.r = b.r; c.r2 = b.r2 ?? b.r; }
+      else if (c.t === 'ball' || c.t === 'box') { c.p = f(b.p); c.q = b.rot && new THREE.Quaternion().setFromEuler(new THREE.Euler(b.rot[0], b.rot[1] * s, b.rot[2] * s)).invert(); c.r = c.t === 'box' ? b.size.map((v) => v / 2) : Array.isArray(b.r) ? b.r : [b.r, b.r, b.r]; }
+      else { if (c.cut) return null; continue; } out.push(c); }
+  }
+  return { grp, cs: out };
+}
+function depth(cs, x, y, z) { // < 0 inside
+  let d = 1e9;
+  for (const c of cs) {
+    let e; if (c.t === 'limb') { const px = x - c.a[0], py = y - c.a[1], pz = z - c.a[2], t = Math.max(0, Math.min(1, (px * c.d[0] + py * c.d[1] + pz * c.d[2]) / c.l)); e = Math.hypot(px - c.d[0] * t, py - c.d[1] * t, pz - c.d[2] * t) - (c.r + (c.r2 - c.r) * t); }
+    else { v1.set(x - c.p[0], y - c.p[1], z - c.p[2]); if (c.q) v1.applyQuaternion(c.q); if (c.t === 'box') e = Math.max(Math.abs(v1.x) - c.r[0], Math.abs(v1.y) - c.r[1], Math.abs(v1.z) - c.r[2]); else { const k = Math.hypot(v1.x / c.r[0], v1.y / c.r[1], v1.z / c.r[2]); e = (k - 1) * Math.min(c.r[0], c.r[1], c.r[2]); } }
+    d = c.cut ? Math.max(d, -e + c.k * 0.2) : Math.min(d, e);
+  }
+  return d;
+}
+
+/** Grade: deeper, more saturated mid-tones so colours survive tone mapping. */
+export function rich(r, g, b, k, out, o) { const l = r * 0.3 + g * 0.59 + b * 0.11, f = (v) => Math.pow(Math.max(0, l + (v - l) * 1.16), 1.16) * k; out[o] = f(r); out[o + 1] = f(g); out[o + 2] = f(b); }
+
 // ---------- the kit ----------
 export class Kit {
   /** rig: {bone:{parent,p}} in bind space; d: body dimensions (see humans_cast.js) */
@@ -98,7 +124,8 @@ export class Kit {
   }
   // --- soft sculpts. o: {cell,k,color(default),m,pat,c2,mir,skirt}
   sculpt(blobs, o = {}) {
-    const geo = sculpt(blobs.map((b) => ({ color: o.color, bone: o.bone, ...b })), { cell: o.cell ?? 0.1, k: o.k ?? 0.12, bones: this.ix });
+    const geo = sculpt(blobs.map((b) => ({ color: o.color, bone: o.bone, ...b })), { cell: (o.cell ?? 0.1) * (o.fixed ? 1 : this.d.res || 1), k: o.k ?? 0.12, bones: this.ix }); if (globalThis.KITSTAT) geo.userData.k = 'sc' + (o.cell ?? 0.1).toFixed(3) + (o.mir ? 'm' : '') + (o.tag || '');
+    const so = o.mir ? null : solidOf(blobs, o.bone); geo.userData.grp = so?.grp ?? (blobs.every((b) => GROUP[b.bone || o.bone]) ? GROUP[blobs[0].bone || o.bone] : 0); if (so) (this.solids ||= []).push({ ...so, geo });
     this.push(geo, { ...o, color: null }); return geo;
   }
   push(geo, o = {}) { this.ch.push([geo, o, 1]); if (o.mir) this.ch.push([geo, o, -1]); return geo; }
@@ -106,14 +133,14 @@ export class Kit {
   prim(geo, o = {}) {
     const p = o.p || [0, 0, 0], s = o.s ?? 1; quat.setFromEuler(eul.set(...(o.rot || [0, 0, 0])));
     geo.applyMatrix4(mtx.compose(v1.set(...p), quat, Array.isArray(s) ? v2.set(...s) : v2.set(s, s, s)));
-    if (o.h) { const h = this.d.hs; geo.applyMatrix4(mtx.makeScale(h, h, h)); geo.translate(0, this.d.headY, 0); if (!o.bone) o = { ...o, bone: 'head' }; }
+    if (o.h) { const h = this.d.hs; geo.applyMatrix4(mtx.makeScale(h, h, h)); geo.translate(0, this.d.headY, this.d.headZ || 0); if (!o.bone) o = { ...o, bone: 'head' }; }
     return this.push(geo, o);
   }
-  ball(p, r, o = {}) { return this.prim(new THREE.SphereGeometry(1, o.seg || 14, o.seg ? Math.ceil(o.seg * 0.7) : 10), { ...o, p, s: Array.isArray(r) ? r : [r, r, r] }); }
+  ball(p, r, o = {}) { return this.prim(new THREE.SphereGeometry(1, o.seg || (Math.max(...[].concat(r)) > 0.2 ? 14 : 10), o.seg ? Math.ceil(o.seg * 0.6) : Math.max(...[].concat(r)) > 0.2 ? 9 : 7), { ...o, p, s: Array.isArray(r) ? r : [r, r, r] }); }
   cyl(p, r, h, o = {}) { const b = Math.min(o.bevel ?? 0.03, h / 2, r), r2 = o.r2 ?? r; return this.lathe([[0, 0], [r - b, 0], [r, b], [r2, h - b], [r2 - b, h], [0, h]], { ...o, p, sharp: 1 }); } // base at p, up +Y
-  lathe(prof, o = {}) { let g = new THREE.LatheGeometry(prof.map((q) => new THREE.Vector2(Math.max(q[0], 1e-4), q[1])), o.seg || 18); if (o.sharp) { g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); smoothAround(g); } return this.prim(outward(g), o); }
+  lathe(prof, o = {}) { let g = new THREE.LatheGeometry(prof.map((q) => new THREE.Vector2(Math.max(q[0], 1e-4), q[1])), o.seg || 16); if (o.sharp) { g = g.toNonIndexed(); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); smoothAround(g); } return this.prim(outward(g), o); }
   box(p, size, o = {}) { return this.prim(boxGeo(size, o.round, o.seg || 3), { ...o, p }); }
-  torus(p, R, r, o = {}) { const g = new THREE.TorusGeometry(R, r, o.sides || 8, o.seg || 22, o.arc || 6.2832); if (!o.arc) return this.prim(g, { ...o, p }); return this.prim(g, { ...o, p }); } // ring in XY plane
+  torus(p, R, r, o = {}) { const g = new THREE.TorusGeometry(R, r, o.sides || 6, o.seg || 20, o.arc || 6.2832); if (!o.arc) return this.prim(g, { ...o, p }); return this.prim(g, { ...o, p }); } // ring in XY plane
   tube(pts, r, o = {}) { return this.prim(tubeGeo(pts, r, o), o); }
 
   // --- surface queries against sculpted geometry (bind space)
@@ -173,34 +200,44 @@ export class Kit {
   }
   /** Skirt / coat tails: rings = [[y, rx, rz, z?],...] top→hem. o: {ripple,waves,open(front gap angle),n} swings with the legs */
   skirt(rings, o = {}) {
-    const n = o.n || 36, L = rings.length, open = o.open || 0, all = [...rings], hem = rings[L - 1], t = o.thick ?? 0.07; all.push([hem[0] + 0.02, hem[1] - t, hem[2] - t, hem[3]], [hem[0] + 0.5, hem[1] - t * 1.8, hem[2] - t * 1.8, hem[3]]);
-    const g = gridGeo(open ? n + 1 : n, all.length, (i, j, out) => {
-      const th = open ? open / 2 + (6.2832 - open) * i / n : i / n * 6.2832, q = all[j], f = Math.min(1, j / (L - 1)) ** 1.6, w = 1 + (o.ripple || 0) * f * Math.sin(th * (o.waves || 9) + 1);
-      out[0] = Math.sin(th) * q[1] * w; out[1] = q[0] + (o.lift || 0) * f * Math.sin(th * (o.waves || 9)); out[2] = Math.cos(th) * q[2] * w + (q[3] || 0);
+    const n = o.n || 36, L = rings.length, open = o.open || 0, all = [...rings], hem = rings[L - 1], t = o.thick ?? 0.07; all.push([hem[0] + 0.02 * Math.sign(rings[0][0] - hem[0]), hem[1] - t, hem[2] - t, hem[3]]); // then a lining back up inside
+    for (let a = L - 2; a >= 0; a--) { const A = rings[a + 1], Q = rings[a], f = open ? 1 : Math.min(1, 0.35 * Math.abs(rings[0][0] - hem[0]) / Math.abs(Q[0] - A[0])), l = (k) => (A[k] || 0) + ((Q[k] || 0) - (A[k] || 0)) * f; all.push([l(0), l(1) - t * 1.6, l(2) - t * 1.6, l(3)]); if (!open) break; }
+    const nn = open ? n + 3 : n, g = gridGeo(nn, all.length, (i0, j, out) => {
+      const i = open ? Math.max(0, Math.min(n, i0 - 1)) : i0, lip = i !== i0 - 1 && open ? t : 0, th = open ? open / 2 + (6.2832 - open) * i / n : i / n * 6.2832, q = all[j], f = (j < L ? j / (L - 1) : (all.length - 1 - j) / Math.max(1, all.length - 1 - L) * (open ? 1 : 0.6) + (open ? 0 : 0.4)) ** 1.6, w = 1 + (o.ripple || 0) * f * Math.sin(th * (o.waves || 9) + 1);
+      out[0] = Math.sin(th) * (q[1] * w - lip); out[1] = q[0] + (o.yf ? o.yf(th) * f : 0); out[2] = Math.cos(th) * (q[2] * w - lip) + (q[3] || 0);
     }, !open);
     const p = g.attributes.position.array, m = g.attributes.normal.array, k = (n / 4 | 0) * 3 + g.attributes.position.count / all.length * 3; if (p[k] * m[k] + p[k + 2] * m[k + 2] < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const c = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = c; } for (let i = 0; i < m.length; i++) m[i] = -m[i]; }
-    return this.push(g, { ...o, skirt: [rings[0][0], hem[0], o.follow ?? 0.6] });
+    if (o.bone) return this.push(g, o); g.userData.skirt = [rings[0][0], hem[0], o.follow ?? 0.6]; return this.push(g, { ...o, skirt: g.userData.skirt });
   }
 
   // --- merge everything
   finish(skinned = true) {
-    let nv = 0, ni = 0; for (const [g] of this.ch) { nv += g.attributes.position.count; ni += g.index.count; }
+    const kept = this.ch.map(([g, o, side]) => { // visible triangles only
+      const grp = g.userData.grp || (o.near ? o.near[0].userData.grp : GROUP[o.bone]), ix = g.index.array; if (!grp || !this.solids || o.skirt) return ix;
+      const sol = this.solids.filter((s) => s.grp === grp && s.geo !== g); if (!sol.length) return ix; const p = g.attributes.position.array, n = p.length / 3, hid = new Uint8Array(n);
+      for (let i = 0; i < n; i++) for (let k = 0; k < sol.length; k++) if (depth(sol[k].cs, p[i * 3] * side, p[i * 3 + 1], p[i * 3 + 2]) < -0.055) { hid[i] = 1; break; }
+      return ix.filter((_, i) => { const t = i - i % 3; return !(hid[ix[t]] && hid[ix[t + 1]] && hid[ix[t + 2]]); });
+    });
+    if (globalThis.KITSTAT) { const r = {}; for (const [g, o] of this.ch) { const k = g.userData.k || 'prim'; r[k] = (r[k] || 0) + kept[this.ch.findIndex((c) => c[0] === g)].length / 3 | 0; } console.log(JSON.stringify(r)); }
+    let nv = 0, ni = 0; this.ch.forEach(([g], i) => { nv += g.attributes.position.count; ni += kept[i].length; });
     const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), C2 = new Float32Array(nv * 3), RM = new Float32Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), SI = skinned && new Uint8Array(nv * 4), SW = skinned && new Float32Array(nv * 4);
-    let v = 0, t = 0; const col = new THREE.Color(), col2 = new THREE.Color();
+    let v = 0, t = 0, ci = 0; const col = new THREE.Color(), col2 = new THREE.Color();
     for (const [g, o, side] of this.ch) {
-      const p = g.attributes.position.array, n = g.attributes.normal.array, c = o.color ? null : g.attributes.color?.array, count = p.length / 3, m = o.m || M.cloth, ix = g.index.array, si = g.attributes.skinIndex?.array, sw = g.attributes.skinWeight?.array;
+      const p = g.attributes.position.array, n = g.attributes.normal.array, c = o.color ? null : g.attributes.color?.array, count = p.length / 3, m = o.m || M.cloth, ix = kept[ci++], si = g.attributes.skinIndex?.array, sw = g.attributes.skinWeight?.array;
       if (o.color) col.set(o.color); if (o.c2) col2.set(o.c2); const bi = this.ix[o.bone] ?? 0; if (skinned && o.bone && !(o.bone in this.ix)) throw new Error('unknown bone ' + o.bone);
       for (let i = 0; i < count; i++) {
         const a = (v + i) * 3, b = i * 3, w = (v + i) * 4; P[a] = p[b] * side; P[a + 1] = p[b + 1]; P[a + 2] = p[b + 2]; N[a] = n[b] * side; N[a + 1] = n[b + 1]; N[a + 2] = n[b + 2];
         const ao = m[2] ? 1 : 0.8 + 0.2 * Math.min(1, n[b + 1] * 0.6 + 0.75); // baked soft shade underneath
-        C[a] = (c ? c[b] : col.r) * ao; C[a + 1] = (c ? c[b + 1] : col.g) * ao; C[a + 2] = (c ? c[b + 2] : col.b) * ao; if (o.c2) { C2[a] = col2.r * ao; C2[a + 1] = col2.g * ao; C2[a + 2] = col2.b * ao; }
+        rich(c ? c[b] : col.r, c ? c[b + 1] : col.g, c ? c[b + 2] : col.b, ao, C, a); if (o.c2) rich(col2.r, col2.g, col2.b, ao, C2, a);
         RM[w] = m[0]; RM[w + 1] = m[1]; RM[w + 2] = m[2]; RM[w + 3] = o.pat || 0;
         if (!skinned) continue;
-        if (o.skirt) {
-          const [y0, y1, fo] = o.skirt, k = Math.max(0, Math.min(1, (y0 - p[b + 1]) / (y0 - y1))) * fo, x = Math.max(0, Math.min(1, P[a] / 0.7 + 0.5)); SI[w] = this.ix.hips; SI[w + 1] = this.ix.legL; SI[w + 2] = this.ix.legR; SW[w] = 1 - k; SW[w + 1] = k * x; SW[w + 2] = k * (1 - x);
-        } else if (o.near) { // borrow weights from the closest cloth vertex underneath
+        const sway = (sk) => {
+          const [y0, y1, fo] = sk, k = Math.max(0, Math.min(1, (y0 - p[b + 1]) / (y0 - y1))) * fo, x = Math.max(0, Math.min(1, P[a] / 0.7 + 0.5)); SI[w] = this.ix.hips; SI[w + 1] = this.ix.legL; SI[w + 2] = this.ix.legR; SW[w] = 1 - k; SW[w + 1] = k * x; SW[w + 2] = k * (1 - x);
+        };
+        if (o.skirt) sway(o.skirt);
+        else if (o.near) { // borrow weights from the closest cloth vertex underneath
           let bd = 1e9, bg = null, bk = 0; for (const s of o.near) { const q = s.attributes.position.array; for (let j = 0; j < q.length; j += 3) { const d = (q[j] - p[b]) ** 2 + (q[j + 1] - p[b + 1]) ** 2 + (q[j + 2] - p[b + 2]) ** 2; if (d < bd) { bd = d; bg = s; bk = j / 3 * 4; } } }
-          const A = bg.attributes.skinIndex, B = bg.attributes.skinWeight; if (A) for (let j = 0; j < 4; j++) { SI[w + j] = side < 0 ? this.swap[A.array[bk + j]] : A.array[bk + j]; SW[w + j] = B.array[bk + j]; } else { SI[w] = this.ix.hips; SW[w] = 1; }
+          const A = bg.attributes.skinIndex, B = bg.attributes.skinWeight; if (bg.userData.skirt) sway(bg.userData.skirt); else if (A) for (let j = 0; j < 4; j++) { SI[w + j] = side < 0 ? this.swap[A.array[bk + j]] : A.array[bk + j]; SW[w + j] = B.array[bk + j]; } else { SI[w] = this.ix.hips; SW[w] = 1; }
         } else if (si) for (let j = 0; j < 4; j++) { SI[w + j] = side < 0 ? this.swap[si[i * 4 + j]] : si[i * 4 + j]; SW[w + j] = sw[i * 4 + j]; } else { SI[w] = side < 0 ? this.swap[bi] : bi; SW[w] = 1; }
       }
       for (let i = 0; i < ix.length; i += 3) { I[t++] = v + ix[i]; I[t++] = v + ix[side < 0 ? i + 2 : i + 1]; I[t++] = v + ix[side < 0 ? i + 1 : i + 2]; }

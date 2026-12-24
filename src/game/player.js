@@ -96,7 +96,7 @@ export class Player {
     }
     this.flapT = (this.flapT || 0) - dt;
     const grav = this.puffed ? (v.y > 0 ? 17 : 11) : v.y > 0 ? 30 : 36; v.y -= grav * dt; v.y = Math.max(v.y, this.puffed ? (this.flaps > 0 ? -3 : -4.2) : -20);
-    const fan = g.fanAt(p); if (fan && p.y < fan) { v.y = Math.min(8, v.y + (this.puffed ? 48 : 34) * dt); if (this.flaps < 3) this.flaps = 3; }
+    const fan = (this.puffed || I.held.jump) && g.fanAt(p); if (fan && p.y < fan) { v.y = Math.min(8, v.y + (this.puffed ? 48 : 34) * dt); if (this.flaps < 3) this.flaps = 3; }
     // ride platforms
     const gr = this.ground; if (this.grounded && gr?.vx !== undefined) { p.x += gr.vx * dt; p.y += Math.max(0, gr.vy) * dt; p.z += gr.vz * dt; }
     const air = !this.grounded, vy0 = v.y; moveBody(this, dt, g.boxes, MANTLE); if (this.bonk) { this.bonk = false; }

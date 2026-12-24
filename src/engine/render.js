@@ -49,7 +49,7 @@ export class LightRig {
 export class CamRig {
   constructor(cam) { this.cam = cam; this.t = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.shake = 0; this.amt = 1; this.zoom = 1; this.z = 1; this.time = 0; this.kick = 0; }
   aspectPull() { const a = this.cam.aspect; return a < 1.5 ? Math.min(1.45, 1 + (1.5 - a) * 0.5) : 1; }
-  goal(p, face, lo, hi) { const k = this.aspectPull() * this.z, half = Math.min(9.5, (hi - lo) / 2 - 0.1) ; this.t.set(Math.max(lo + half, Math.min(hi - half, p.x + face * 1.7)), 1.5 + p.y * 0.72, -0.8 + p.z * 0.34); this.want = [this.t.x, this.t.y + 8 * k, this.t.z + 15.6 * k]; }
+  goal(p, face, lo, hi) { const k = this.aspectPull() * this.z, half = Math.min(9.5, (hi - lo) / 2 - 0.1) ; this.t.set(Math.max(lo + half, Math.min(hi - half, p.x + face * 1.7)), 1.5 + p.y * 0.72, -0.8 + p.z * 0.34); this.want = [this.t.x, this.t.y + 9.7 * k, this.t.z + 15 * k]; }
   snap() { this.pos.set(...this.want); this.look.copy(this.t); }
   update(dt) {
     this.time += dt; this.z += (this.zoom - this.z) * Math.min(1, dt * 2.5); const k = 1 - Math.exp(-dt * 5.5), ky = 1 - Math.exp(-dt * 3.6);

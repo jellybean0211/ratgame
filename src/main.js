@@ -5,7 +5,7 @@ const paint = () => new Promise((r) => setTimeout(r, 16)), prog = (f) => { bar.s
 async function boot() {
   prog(0.12); await paint(); const rr = new Renderer(canvas); input.init(canvas); prog(0.25); await paint(); let U = ui;
   if (q.has('bot')) { const { stubUI } = await import('./game/bot.js'); U = stubUI(); }
-  const game = window.game = new Game(rr, U, [...h1, ...h2, ...h3, ...h4]); prog(0.6); await paint(); await preload((f) => prog(0.6 + f * 0.35));
+  window.__in = input; const game = (window.game = new Game(rr, U, [...h1, ...h2, ...h3, ...h4])); prog(0.6); await paint(); await preload((f) => prog(0.6 + f * 0.35));
   const gesture = () => audio.init(); addEventListener('pointerdown', gesture); addEventListener('keydown', gesture);
   const pause = (b) => { if (b && (game.mode !== 'play' || game.paused)) return; game.paused = b; ui.pause(b, b ? { house: game.house.name, room: game.room.def.name, objective: game.room.def.objective.text } : undefined); input._down.clear(); };
   game.onPause = () => pause(true); document.addEventListener('visibilitychange', () => { if (document.hidden && !q.has('bot')) pause(true); });

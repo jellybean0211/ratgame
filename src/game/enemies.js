@@ -57,5 +57,5 @@ export class Enemy {
     if (this.st !== 'stunned' && this.st !== 'tired' && !this.pull && this.spawnT <= 0) { const q = g.pl; if (Math.hypot(pl.x - p.x, pl.z - p.z) < this.r + q.r + 0.05 && pl.y < p.y + this.h && pl.y + q.h > p.y) q.hurt(1, p); }
     this.draw(dt, anim, sp);
   }
-  draw(dt, anim, sp) { const R = this.m.root, s = this.s; R.position.copy(this.pos); if (this.pull && !this.sucked) R.position.x += Math.sin(this.g.time * 60) * 0.06; R.rotation.y = this.face; R.scale.setScalar(Math.max(0.01, this.sc)); s.anim = anim; s.t = this.dur && (anim === 'windup' || anim === 'attack') ? Math.min(1, this.stT / this.dur) : this.stT; s.speed = sp; s.grounded = this.grounded; this.m.update(dt, s); this.m.flash(this.fl); }
+  draw(dt, anim, sp) { const R = this.m.root, s = this.s; R.position.copy(this.pos); if (this.pull && !this.sucked) R.position.x += Math.sin(this.g.time * 60) * 0.06; R.rotation.y = this.face; R.scale.setScalar(Math.max(0.01, this.sc)); s.reach = 4.3; s.anim = anim; s.t = this.dur && (anim === 'windup' || anim === 'attack') ? Math.min(1, this.stT / this.dur) : this.stT; s.speed = sp; s.grounded = this.grounded; this.m.update(dt, s); this.m.flash(this.fl); }
 }

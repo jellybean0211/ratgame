@@ -9,5 +9,6 @@ export default (THREE, scene) => {
     const cols = an.length > 1 ? an.length : kinds.length, x = an.length > 1 ? c : r, z = an.length > 1 ? r : 0; p.root.position.set((x - (cols - 1) / 2) * dx, 0, z * -dy); p.root.rotation.y = +(yaw || 0.4); scene.add(p.root); live.push(p);
   }));
   const cols = an.length > 1 ? an.length : kinds.length, rows = an.length > 1 ? kinds.length : 1, w = cols * dx, D = Math.max(w * 0.93, rows * dy * 1.3 + 2) / +(q.get('zoom') || 1), cz = -(rows - 1) * dy / 2, el = +(q.get('el') || (rows > 1 ? 0.6 : 0.25));
-  return { cam: [0, 0.45 + Math.sin(el) * D, cz + Math.cos(el) * D], look: [0, 0.45, cz], tick: (t) => t && live.forEach((p) => p.update(1 / 60, { anim: 'walk', t, speed: 1 })) };
+  const Z = 2.6; // long lens
+  return { fov: 14, cam: [0, 0.45 + Math.sin(el) * D * Z, cz + Math.cos(el) * D * Z], look: [0, 0.45, cz], tick: (t) => t && live.forEach((p) => p.update(1 / 60, { anim: 'walk', t, speed: 1 })) };
 };

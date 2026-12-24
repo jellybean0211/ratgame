@@ -18,7 +18,7 @@ vec3 propPattern(vec3 c, vec2 q, float id){
     float w = pN(vec2(q.x * 0.55, q.y * 1.3)) * 2.2, s = pN(vec2(q.x * 0.5 + w, q.y * 11.0 + w * 2.0)), l = smoothstep(0.62, 0.8, pN(vec2(q.x * 0.35 - w, q.y * 5.0 + w)));
     return c * (1.05 - 0.17 * s * (0.4 + 0.6 * fw) - 0.16 * l);
   }
-  if (id < 2.5) { float a = sin(q.x * 62.0) * sin(q.y * 62.0); return c * (1.0 + 0.10 * a * fw - 0.10 * pN(q * 2.3)); } // woven cloth
+  if (id < 2.5) { float a = sin(q.x * 62.0) * sin(q.y * 62.0); return c * (1.0 + 0.05 * a * fw - 0.10 * pN(q * 2.3)); } // woven cloth
   if (id < 3.5) { return c * (1.05 - 0.16 * pN(q * 3.1) - 0.12 * step(0.86, pN(q * 13.0)) * fw); } // stone / clay
   if (id < 4.5) { float d = fract((q.x + q.y) * 1.6); return mix(c, vec3(0.018, 0.018, 0.022), smoothstep(0.48, 0.5, d) * (1.0 - smoothstep(0.98, 1.0, d))); } // hazard stripes
   if (id < 5.5) { vec2 g = q * vec2(5.0, 9.0); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = abs(fract(g) - 0.5); return c * (1.06 - 0.38 * smoothstep(0.30, 0.5, max(f.x, f.y))); } // wicker
@@ -231,6 +231,12 @@ export class Builder {
       const A = row(i, na), B = row(j, nb); for (let k = 0; k < (o.nk ? 2 : 3); k++) this.quad(A[k], B[k], B[k + 1], A[k + 1]);
     } return this;
   }
+  /** inflated outline (balloon heart, cushion star): domed on both sides, d = total depth */
+  balloon(pts, x, y, z, d, p, o = {}) {
+    if (o.rot) { const { rot, ...q } = o; return this.at(x, y, z, rot, () => this.balloon(pts, 0, 0, 0, d, p, q)); }
+    this.begin(p); const n = pts.length, K = o.k ?? 5, cx = pts.reduce((a, q) => a + q[0], 0) / n, cy = pts.reduce((a, q) => a + q[1], 0) / n, nn = pts.map((a, i) => { const c = pts[(i + 1) % n], e = pts[(i + n - 1) % n], l = Math.hypot(c[0] - e[0], c[1] - e[1]) || 1; const u = [(c[1] - e[1]) / l, -(c[0] - e[0]) / l]; return u[0] * (a[0] - cx) + u[1] * (a[1] - cy) < 0 ? [-u[0], -u[1]] : u; });
+    for (const s of [1, -1]) { let prev; for (let k = 0; k <= K; k++) { const t = k / K * PI / 2, c = cos(t), q = sin(t), row = k === K ? null : pts.map((a, i) => this.vert(x + cx + (a[0] - cx) * c, y + cy + (a[1] - cy) * c, z + s * q * d / 2, nn[i][0] * c, nn[i][1] * c, s * (q + 0.02), a[0] * c, a[1] * c)); if (row && prev) for (let i = 0; i < n; i++) this.quad(prev[i], prev[(i + 1) % n], row[(i + 1) % n], row[i]); if (!row) { const m = this.vert(x + cx, y + cy, z + s * d / 2, 0, 0, s, 0, 0); for (let i = 0; i < n; i++) this.tri(m, prev[i], prev[(i + 1) % n]); } prev = row; } } return this;
+  }
   /** creased, curved leaf from a via b to c */
   leaf(a, b, c, w, p, o = {}) {
     const n = o.n ?? 4, A = v3(a), B = v3(b), D = v3(c), q = [], up = new THREE.Vector3(0, 1, 0), T = new THREE.Vector3(), S = new THREE.Vector3(), Nn = new THREE.Vector3();
@@ -320,5 +326,5 @@ export const F = {
   /** rope of piping around a rectangle in the XZ plane (or XY when up) */
   piping(b, x, y, z, w, d, p, o = {}) { const e = o.e ?? 0.1, W = w / 2, D = d / 2, c = [[W, -D + e], [W, D - e], [W - e, D], [-W + e, D], [-W, D - e], [-W, -D + e], [-W + e, -D], [W - e, -D]]; b.tube(c.map(([i, j]) => (o.up ? [x + i, y + j, z] : [x + i, y, z + j])), o.r ?? 0.03, p, { closed: true, n: 1, seg: 4, tension: 0 }); },
   /** leafy tuft */
-  bush(b, x, y, z, n, len, w, up, cols, o = {}) { for (let i = 0; i < n; i++) { const a = i / n * TAU * (o.turn ?? 1) + b.r(-0.25, 0.25), l = len * b.r(0.75, 1.05), u = up * b.r(0.7, 1.05), c = cos(a), s = sin(a); b.leaf([x + c * 0.05, y, z + s * 0.05], [x + c * l * 0.35, y + u * 1.1, z + s * l * 0.35], [x + c * l, y + u * (o.droop ?? 0.55), z + s * l], w * b.r(0.85, 1.1), b.pick(cols)); } },
+  bush(b, x, y, z, n, len, w, up, cols, o = {}) { for (let i = 0; i < n; i++) { const a = i / n * TAU * (o.turn ?? 1) + b.r(-0.25, 0.25), l = len * b.r(0.75, 1.05), u = up * b.r(0.7, 1.05), c = cos(a), s = sin(a); b.leaf([x + c * 0.05, y, z + s * 0.05], [x + c * l * 0.35, y + u * 1.1, z + s * l * 0.35], [x + c * l, y + u * (o.droop ?? 0.55), z + s * l], w * b.r(0.85, 1.1), b.pick(cols), { n: o.n ?? 4 }); } },
 };
