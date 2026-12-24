@@ -307,6 +307,12 @@ export const F = {
     else { b.box(x, y, z, t * 0.62, h, t * 0.62, p, { t: 1.5, r: 0.05 }); b.box(x, y, z, t * 0.66, h * 0.1, t * 0.66, sh(p, 0.6), { r: 0.03 }); }
   },
   legs(b, w, h, d, t, p, P, y = 0) { for (const i of [-1, 1]) for (const j of [-1, 1]) F.leg(b, i * (w / 2 - t / 2), j * (d / 2 - t / 2), h, t, p, P, y); },
+  /** framed panels on a flat carcass face; call inside a local frame whose +Z points out of it */
+  panels(b, w, y0, h, rows, p, o = {}) {
+    const t = o.t ?? 0.16, d = o.d ?? 0.04, rh = (h - t) / rows, n = o.cols ?? 1, cw = (w - t) / n, f = o.frame || p, q = { r: 0, nk: 1 };
+    for (let i = 0; i <= n; i++) b.box(-w / 2 + t / 2 + i * cw, y0, d / 2, t, h, d, f, q); for (let j = 0; j <= rows; j++) b.box(0, y0 + j * rh, d / 2, w - 0.01, t, d * 0.98, f, q);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const x = -w / 2 + t / 2 + (i + 0.5) * cw, y = y0 + j * rh + t; b.box(x, y, 0.002, cw - t, rh - t, 0.008, sh(p, 0.72), q); b.box(x, y + 0.1, d * 0.4, cw - t - 0.2, rh - t - 0.2, d * 0.8, sh(p, 1.08), { r: 0.012, nk: 1 }); }
+  },
   /** stubby bun feet */
   feet(b, w, d, h, p, r = 0.16) { for (const i of [-1, 1]) for (const j of [-1, 1]) b.lathe(i * w / 2, 0, j * d / 2, [[r * 0.6, 0], [r, h * 0.45], [r * 0.7, h]], p, { seg: 8 }); },
   /** book standing on a shelf, spine to +Z. 36 tris */
@@ -317,7 +323,7 @@ export const F = {
     b.quad(...[[-1, z - e], [1, z - e], [1, z - d], [-1, z - d]].map(([s, c]) => b.vert(x + s * w / 2, y + h, c, 0, 1, 0, 0, 0, p)));
   },
   /** a row of varied books between x0..x1 */
-  row(b, x0, x1, y, z, hmax, P, dmax = 0.75) {
+  row(b, x0, x1, y, z, hmax, P, dmax = 0.68) {
     let x = x0; while (x < x1 - 0.12) { const w = min(b.r(0.14, 0.32), x1 - x), h = hmax * b.r(0.62, 0.98), p = b.pick(P.books); if (b.R() < 0.09 && x > x0 + 0.4) { x += w * 1.6; continue; }
       if (b.R() < 0.12 && x + h * 0.4 < x1) { b.at(x + 0.12, y, 0, [0, 0, -0.22], () => F.spine(b, w / 2, 0.01, z - b.r(0, 0.1), w, h * 0.92, dmax * 0.8, p, sh(p, 1.45))); x += w + h * 0.24; } else { F.spine(b, x + w / 2, y, z - b.r(0, 0.12), w - 0.012, h, dmax * 0.85, p, b.R() < 0.5 ? P.brass : sh(p, b.R() < 0.5 ? 1.5 : 0.55)); x += w; } }
   },

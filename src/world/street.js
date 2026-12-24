@@ -22,6 +22,7 @@ const CELL = 6.2, BB = PATH.reduce((b, p) => [Math.min(b[0], p.x), Math.min(b[1]
 let grid; const NX = Math.ceil((BB[2] - BB[0]) / CELL), NZ = Math.ceil((BB[3] - BB[1]) / CELL);
 function ground(x, z) { grid ??= Float32Array.from({ length: (NX + 1) * (NZ + 1) }, (_, i) => height(BB[0] + (i % (NX + 1)) * CELL, BB[1] + (i / (NX + 1) | 0) * CELL)); const u = Math.min(NX - 1e-3, Math.max(0, (x - BB[0]) / CELL)), v = Math.min(NZ - 1e-3, Math.max(0, (z - BB[1]) / CELL)), i = u | 0, j = v | 0, a = u - i, b = v - j, W = NX + 1, g = (p, q) => grid[(j + q) * W + i + p]; return lerp(lerp(g(0, 0), g(1, 0), a), lerp(g(0, 1), g(1, 1), a), b); }
 
+const PARKED = [];
 const kitMesh = (k) => { const m = k.mesh(); m.userData.tris = k.tris; return m; };
 function buildGround() {
   const k = new Kit(1, { ao: 0 }), C = new THREE.Color(), pos = [], nor = [], uv = [], col = [], ix = [], W = NX + 1; ground(0, 0);
@@ -41,7 +42,8 @@ function buildEnv(c, lamps) { // chunk c covers houses c*4-1 .. c*4+3
   for (let i = Math.ceil(a / GAP - 0.5); i * GAP + GAP / 2 < b; i++) { const s = i * GAP + GAP / 2; { const p = P(s, 8.02, PY), r = head(s); lamppost(k, p.x, p.y, p.z, r); const e = P(s, 8.9, 4.5); lamps.push([e, s]); } const w = P(s + 1.6, 15.2, 0.02);
     const h = i, y = (S, z) => P(S, z); if (h >= -1 && h < 20) { if (h % 3 === 0) { const p = P(s - 1.1, 5.7, PY); bin(k, p.x, p.y, p.z, head(s) + 0.2, ['#4f8a55', '#3f6f9a', '#7a4a5a'][h % 9 / 3 | 0]); const p2 = P(s - 2, 5.65, PY); bin(k, p2.x, p2.y, p2.z, head(s) - 0.15, '#5a5f66'); } if (h % 4 === 1) { const p = P(s + 1.2, 8, PY); hydrant(k, p.x, p.y, p.z); } if (h % 6 === 2) { const p = P(s - 1.2, 5.75, PY); k.at(p.x, p.y, p.z, head(s), () => postbox(k, 0, 0, 0)); } if (h % 5 === 3) { const p = P(s, 5.7, PY); bench(k, p.x, p.y, p.z, head(s)); } if (h % 2 === 0) { const p = P(s + 5, 11 + (h % 4), 0.05); manhole(k, p.x, p.y, p.z); } } 
     for (const [ds, z, sc] of [[0.3, -3.4, 0.78], [-0.6, -8.5, 1.0], [1.4, -14.5, 1.3]]) { const p = P(s + ds + q() * 1.4 - 0.7, z - q() * 1.5), kd = q(); k.tree(p.x, p.z, sc * (0.85 + q() * 0.3), z > -5 ? (i % 3 === 0 ? 'poplar' : 'round') : kd < 0.3 ? 'pine' : kd < 0.55 ? 'poplar' : 'round', pal[q() * pal.length | 0], { lod: z < -10 }); } }
-  const carC = ['#e2574c', '#4cb0c8', '#f2c14e', '#8fbf6a', '#e8a0b8', '#5a6fa8'], cars = { 1: 'mini', 3: 'bakery', 6: 'suds', 4: 'mini', 9: 'van', 11: 'mini', 13: 'mini', 16: 'mini', 18: 'mini', 19: 'pest' }; for (const [h, kd] of Object.entries(cars)) { const s = h * GAP - 5.5 + (h % 3) * 2; if (s < a || s >= b) continue; const p = P(s, 15.15, 0.0), sl = Math.atan(at(s + 1).h - at(s).h); k.at(p.x, p.y, p.z, [0, head(s), 0], () => k.at(0, 0, 0, [0, 0, sl], () => car(k, 0, 0, 0, h % 2 ? Math.PI : 0, kd === 'pest' ? '#ffd21a' : kd === 'bakery' ? '#f6d79a' : kd === 'suds' ? '#d5f0fa' : carC[h % 6], kd))); }
+  const carC = ['#e2574c', '#4cb0c8', '#f2c14e', '#8fbf6a', '#e8a0b8', '#5a6fa8'], cars = [[-21, 'bakery'], [10.5, 'mini'], [27.25, 'mini'], [112.75, 'mini'], [130, 'mini'], [147, 'mini'], [164, 'mini'], [248.25, 'mini'], [265.5, 'mini'], [282.5, 'mini'], [333, 'pest', 10.2], [356, 'suds']]; // far kerb, on the blind spots between two housePos() shots; the Pest-Away van stands in full view by HQ
+  for (const [h, [s, kd, zz]] of cars.entries()) { if (s < a || s >= b) continue; const z = zz || 15.3, p = P(s, z, 0), sl = Math.atan(at(s + 1).h - at(s).h), van = kd !== 'mini'; k.at(p.x, p.y, p.z, [0, head(s), 0], () => k.at(0, 0, 0, [0, 0, sl], () => car(k, 0, 0, 0, h % 2 || zz ? Math.PI : 0, kd === 'pest' ? '#ffd21a' : kd === 'bakery' ? '#f6d79a' : kd === 'suds' ? '#d5f0fa' : carC[h % 6], kd))); PARKED.push({ h: +h, s, p, ry: head(s), L: van ? 4.6 : 3.7, H: van ? 2.55 : 1.85 }); }
   // far side of the road: low planting only, so the travelling camera keeps a clear view
   for (let s = a; s < b; s += 2.2) { const kd = q(), z = 19.6 + q() * 5, p = P(s, z); if (kd < 0.35) k.bush(p.x, p.z, 0.45 + q() * 0.35, pal[q() * pal.length | 0], kd < 0.2 ? ['#ff8fab', '#ffd166', '#ffffff', '#c58be0'][q() * 4 | 0] : null); else if (kd < 0.6) for (let i = 0; i < 4; i++) { const e = P(s + q() * 2, z + q() * 3); k.sph(e.x, ground(e.x, e.z) + 0.22, e.z, 0.14, ['#ffffff', '#ffd166', '#ff8fab'][q() * 3 | 0], { n: 5 }); } }
   for (let s = a; s < b; s += 9) { const p = P(s, 19.3, PY); if (at(s).h > 1) k.cyl(p.x, p.y - 0.4, p.z, 0.1, 0.1, 1.2, '#f4ecd8', { n: 7 }); }
@@ -56,7 +58,7 @@ function buildHouse(i) {
   const s = i * GAP, p = P(s, 0), ry = head(s), y0 = p.y + 0.3, prof = Array.from({ length: 23 }, (_, j) => at(s + j - 11).h - y0), gnd = (x) => { const f = Math.min(21.99, Math.max(0, x + 11)), a = f | 0; return lerp(prof[a], prof[a + 1], f - a); }, [ln, bd] = WONK[i + 1];
   const k = new Kit(100 + i, { gnd, warp: (v) => { if (v.y > 0) { const h = v.y / 10; v.x += ln * h * (v.z > 1.2 && v.y < 4 ? 0 : 1) + bd * Math.sin(v.y * 0.55) * Math.min(1, h * 2.5) * 0.6; } } }); BUILD[i + 1](k, HOUSES[i]);
   const g = new THREE.Group(), m = kitMesh(k); g.position.set(p.x, y0, p.z); g.rotation.y = ry; g.add(m); g.updateMatrixWorld(); g.name = HOUSES[i].name;
-  const w = (v) => v.clone().applyMatrix4(g.matrixWorld), d = k.doorAt || [0, 0.2, 0]; g.userData = { mesh: m, k: { perch: k.perch, smoke: k.smoke.map(w), flagAt: k.flagAt, search: k.search?.map(w), bubbles: k.bubbles }, door: w(new THREE.Vector3(d[0], gnd(d[0]) + 0.05, 1.6)), infested: false, t: 9, ry, base: g.position.clone() }; return g;
+  const w = (v) => v.clone().applyMatrix4(g.matrixWorld), d = k.doorAt || [0, 0.2, 0]; g.userData = { mesh: m, k: { perch: k.perch, smoke: k.smoke.map(w), flagAt: k.flagAt, search: k.search?.map(w), bubbles: k.bubbles }, doorX: d[0], door: w(new THREE.Vector3(d[0], gnd(d[0]) + 0.05, 1.6)), infested: false, t: 9, ry, base: g.position.clone() }; return g;
 }
 
 // ---------- sky ----------
@@ -111,14 +113,16 @@ export function createStreet() {
   const FUR = ['#8d8794', '#b98f6b', '#efe6da', '#5d5866'].map((c) => new THREE.Color(c)); for (let i = 0; i < rats.instanceMatrix.count; i++) rats.setColorAt(i, FUR[i * 7 % 4]);
   let infested = 0, act = 0, blend = 1, time = 0; const from = {}, first = { v: true };
   const api = {
-    root, houses,
+    root, houses, parked: PARKED,
     /** First n houses belong to the colony. The nth pops when it changes. */
     setInfested(n) { n = Math.max(0, Math.min(20, n)); houses.forEach((h, i) => { const d = h.userData, on = i < n; if (d.infested === on) return; d.infested = on; d.t = first.v ? 9 : 0; const a = d.mesh.geometry.attributes.aUv; for (let j = 0; j < a.count; j++) if (a.getZ(j) === -2) { a.setY(j, a.getY(j) + (on ? -0.125 : 0.125)); a.setW(j, a.getW(j) * (on ? 1.5 : 1 / 1.5)); } a.needsUpdate = true; }); infested = n; flags.count = n; rats.count = n * 4; first.v = false; place(0); },
     /** act 0..3. Blends over ~2.5 s unless snap. Returns what the engine should feed its lights and fog. */
     setAct(i, scene, snap = false) { i = Math.max(0, Math.min(3, i | 0)); const A = ACT[i], started = blend >= 0 && time > 0; act = i; for (const c of COLS) from[c] = cur[c].clone(); for (const n of NUM) from[n] = num[n]; from.sun = sun.clone(); blend = 0; if (snap || !started) { blend = 1; mixAct(1); } return { sun: A.sunC, amb: A.amb, fog: A.fog, ground: A.gnd, sunDir: new THREE.Vector3(...A.dir).normalize(), sunIntensity: A.sunI, ambIntensity: A.ambI, fogNear: A.near, fogFar: A.far, name: ACTS[i].name }; },
-    housePos(i) { i = Math.max(0, Math.min(19, i | 0)); const h = houses[i], hq = i === 19, s = i * GAP, c = P(s - (hq ? 5 : 0.8), hq ? 45 : 27.5), y = at(s).h; return { x: h.position.x, y: h.userData.base.y, z: h.position.z, ry: h.userData.ry, door: h.userData.door.clone(), camPos: new THREE.Vector3(c.x, y + (hq ? 7.5 : 6.6), c.z), camLook: P(s, 0, hq ? 11 : 4.9) }; },
+    housePos(i) { i = Math.max(0, Math.min(19, i | 0)); const h = houses[i], hq = i === 19, s = i * GAP, c = P(s - (hq ? 4 : 0.8), hq ? 36 : 27.5), y = at(s).h; return { x: h.position.x, y: h.userData.base.y, z: h.position.z, ry: h.userData.ry, door: h.userData.door.clone(), camPos: new THREE.Vector3(c.x, y + (hq ? 7.5 : 6.6), c.z), camLook: P(s, 0, hq ? 10 : 4.9) }; },
     /** Point on the pavement in front of house u (0..20, fractional = between). */
     pathPoint(u) { return P(u * GAP, PAVE, PY); },
+    /** Where Pip waits outside house i: on the pavement, 2.2 left of the door so it stays in view. */
+    idlePoint(i) { i = Math.max(0, Math.min(19, i | 0)); return P(i * GAP + houses[i].userData.doorX - 2.2, PAVE, PY); },
     /** Heading (rotation.y for a +Z-facing character) when running up the street at u. */
     pathYaw(u) { return Math.PI / 2 - at(u * GAP).a; },
     /** Title-screen framing: the whole street at once. */
