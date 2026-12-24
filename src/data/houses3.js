@@ -231,8 +231,8 @@ export default [
         lines: [[3.6, 0, 0, 7.4, 0, -1.6, 3], [16.2, 5, -7, 18.6, 5, -7, 3], [28.6, 0, -1, 32, 0, -3.4, 3], [8.6, 0, 6.6, 11.4, 0, 6.6, 2]],
         golden: [6.6, 4.4, -7],
         food: [['apple', 8.6, 2.2, -2.2], ['fish', 12.4, 2.2, 1.4], ['cake', 20, 2.2, 1.8], ['sausage', 23.8, 2.2, -2.2], ['cookie', 27.6, 2.2, 1.6], ['donut', 17.6, 5, -7.1]],
-        hazards: [['laser', 10.5, 0, { y: 0.5, period: 3.4 }], ['laser', 12.9, 0, { y: 2.8, period: 3.4, phase: 0.5 }], ['laser', 18, 0, { y: 0.5, period: 3 }], ['laser', 20.5, 0, { y: 2.8, period: 3, phase: 0.5 }], ['laser', 25.7, 0, { y: 0.5, period: 2.8 }], ['laser', 27.1, 0, { y: 2.8, period: 2.8, phase: 0.5 }]],
-        enemies: [['spider', 22, 5], ['spider', 14.6, -5], ['gecko', 25.8, -7, { y: 1.7 }], ['dustbunny', 30, 4]],
+        hazards: [['laser', 10.5, 0, { y: 0.5, period: 3.4 }], ['laser', 14.3, 0, { y: 2.8, period: 3.4, phase: 0.5 }], ['laser', 18, 0, { y: 0.5, period: 3 }], ['laser', 20.5, 0, { y: 2.8, period: 3, phase: 0.5 }], ['laser', 25.7, 0, { y: 0.5, period: 2.8 }], ['laser', 27.1, 0, { y: 2.8, period: 2.8, phase: 0.5 }]],
+        enemies: [['spider', 22, 5], ['dustbunny', 14.6, -5], ['gecko', 25.8, -7, { y: 1.7 }], ['dustbunny', 30, 4]],
         breakables: [['vase', 30.6, 6.8, { hold: 'heart' }], ['vase', 6, 6.6]] },
       // Three alcoves between bookcase walls. Vesper paces the front and pokes her nose into the middle one; an alarm box hides in each.
       { name: 'A Most Alarming Discovery', w: 41, dark: true, objective: { kind: 'gnaw', text: 'Silence the alarm system' }, nest: [37.6, -4],

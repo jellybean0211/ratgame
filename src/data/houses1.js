@@ -142,7 +142,7 @@ export default [
         enemies: [['roach', 23.6, 2.4], ['dustbunny', 15.6, -4.6]],
         hazards: [['mousetrap', 7.8, 0.6], ['mousetrap', 11.6, 2], ['mousetrap', 11.6, 4.6], ['mousetrap', 18.6, -2], ['mousetrap', 20, -3.6], ['mousetrap', 18.6, -5.2], ['mousetrap', 24.4, -4.6], ['mousetrap', 26.2, -3.4], ['mousetrap', 28, -4.6]],
         breakables: [['box', 14.2, 4, { hold: 'heart' }]],
-        tips: [[3.5, 'Mousetrap ahead. Admire it from above.'], [9.5, 'Go over the boxes, or hop the gap at the front.'], [22.5, 'Free cheese, surrounded by traps. Seems legit.']],
+        tips: [[1, 'Nests are built from crumbs. Gather plenty on your way.'], [4.5, 'Mousetrap ahead. Admire it from above.'], [9.5, 'Go over the boxes, or hop the gap at the front.'], [22.5, 'Free cheese, surrounded by traps. Seems legit.']],
       },
       { // geckos: long tongues, so come at them from the side or from above
         name: 'The Sock Exchange', w: 30, dark: false,

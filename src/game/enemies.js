@@ -19,7 +19,7 @@ export class Enemy {
   die(dx = 0, dz = 0) { this.dead = true; this.dying = 0.55; this.kd = [dx * 9, 9, dz * 9]; audio.sfx('enemy_defeat'); this.g.onEnemyDown(this, false); this.g.dying.push(this); }
   updDying(dt) { this.dying -= dt; const p = this.m.root.position; p.x += this.kd[0] * dt; p.y += this.kd[1] * dt; p.z += this.kd[2] * dt; this.kd[1] -= 34 * dt; this.m.root.rotation.x += dt * 11; this.s.anim = 'defeat'; this.s.t = 1 - this.dying / 0.55; this.m.update(dt, this.s); if (this.dying <= 0) { this.g.fx.burst(p, 9, { color: ['#fff', '#ffe9c4'], speed: 3, size: 0.6 }); this.g.fx.stars(p, 4); this.dispose(); return false; } return true; }
   dispose() { this.g.scene.remove(this.m.root); this.m.dispose?.(); this.tele?.remove(); }
-  see(R, up = 1.6) { const p = this.g.pl.pos, d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z); this.pd = d; if (this.g.pl.st === 'cut' || this.g.pl.st === 'grabbed' || this.g.pl.st === 'dead') return false; return d < R && Math.abs(p.y - this.pos.y) < up && lineClear({ x: this.pos.x, y: this.pos.y + 0.6, z: this.pos.z }, { x: p.x, y: p.y + 0.5, z: p.z }, this.g.boxes); }
+  see(R, up = 1.6) { const p = this.g.pl.pos, d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z); this.pd = d; if (this.g.pl.hidden || this.g.pl.st === 'cut' || this.g.pl.st === 'grabbed' || this.g.pl.st === 'dead') return false; return d < R && Math.abs(p.y - this.pos.y) < up && lineClear({ x: this.pos.x, y: this.pos.y + 0.6, z: this.pos.z }, { x: p.x, y: p.y + 0.5, z: p.z }, this.g.boxes); }
   turn(dt, x, z, k = 8) { this.face += angDiff(this.face, Math.atan2(x - this.pos.x, z - this.pos.z)) * (1 - Math.exp(-k * dt)); }
   ledge(dx, dz) { if (this.pos.y < 0.2) return false; const x = this.pos.x + dx * 0.6, z = this.pos.z + dz * 0.6; return !this.g.boxes.some((b) => !b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - this.pos.y) < 0.3); }
   update(dt) {
@@ -54,7 +54,7 @@ export class Enemy {
     const lo = this.room.ox + 0.7, hi = this.room.ox + this.room.w - 0.7; if (p.x < lo) { p.x = lo; this.wall = {}; } if (p.x > hi) { p.x = hi; this.wall = {}; }
     if (this.web > 0 && Math.random() < dt * 8) g.fx.add({ x: p.x + rnd(-0.4, 0.4), y: p.y + rnd(0.1, 0.9), z: p.z + rnd(-0.4, 0.4), color: '#ffffff', size: 0.3, life: 0.4 });
     // touch damage (not while helpless)
-    if (this.st !== 'stunned' && this.st !== 'tired' && !this.pull && this.spawnT <= 0) { const q = g.pl; if (Math.hypot(pl.x - p.x, pl.z - p.z) < this.r + q.r + 0.05 && pl.y < p.y + this.h && pl.y + q.h > p.y) q.hurt(1, p); }
+    if (this.st !== 'stunned' && this.st !== 'tired' && !this.pull && this.spawnT <= 0 && !g.pl.hidden) { const q = g.pl; if (Math.hypot(pl.x - p.x, pl.z - p.z) < this.r + q.r + 0.05 && pl.y < p.y + this.h && pl.y + q.h > p.y) q.hurt(1, p); }
     this.draw(dt, anim, sp);
   }
   draw(dt, anim, sp) { const R = this.m.root, s = this.s; R.position.copy(this.pos); if (this.pull && !this.sucked) R.position.x += Math.sin(this.g.time * 60) * 0.06; R.rotation.y = this.face; R.scale.setScalar(Math.max(0.01, this.sc)); s.reach = 4.3; s.anim = anim; s.t = this.dur && (anim === 'windup' || anim === 'attack') ? Math.min(1, this.stT / this.dur) : this.stT; s.speed = sp; s.grounded = this.grounded; this.m.update(dt, s); this.m.flash(this.fl); }

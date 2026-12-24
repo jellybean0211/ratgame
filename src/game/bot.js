@@ -13,6 +13,7 @@ export class Bot {
     if (r.done) return { x: r.np.x, y: 0, z: r.np.z }; if (r.kind === 'feast') { const f = near(r.ent.foods.filter((q) => q.need)); if (f) return set({ x: f.x, y: f.y, z: f.z, ref: f }); }
     if (r.kind === 'gnaw') { const w = near(r.ent.wires.filter((q) => q.cut < 1)); if (w) return set({ ...w.pos, ref: w, stay: true }); }
     if (r.kind === 'clear') { const e = near(r.ent.enemies); if (e) return set({ x: e.pos.x, y: e.fly ? 0 : e.pos.y, z: e.pos.z, foe: e, ref: e }); return { x: r.ox + r.w / 2, y: 0, z: 0 }; }
+    if (r.kind === 'reach' && !r.done) { let q = null, bd = 1e9; const l = g.stage.crumbs.l.filter((c) => c.room === r && c.key), m = ok(l); if (this.cr && l.includes(this.cr) && !(this.bad?.get(this.cr) > g.time)) q = this.cr; else for (const c of m) { const d = Math.hypot(c.x - p.x, c.z - p.z) + Math.abs(c.by - 0.45 - p.y) * 2; if (d < bd) { bd = d; q = c; } } this.cr = q; if (q) return { x: q.x, y: q.by - 0.45, z: q.z, ref: q }; }
     return { x: r.np.x, y: 0, z: r.np.z };
   }
   update(dt) {
