@@ -22,14 +22,14 @@ export class Player {
     if (this.st === 'cut' || this.st === 'grabbed' || this.st === 'dead' || this.g.god) return false;
     if (this.dodgeT > 0) { if (this.dodgeT > 0.1 && !this.perfect) { this.perfect = true; this.g.slowmo(0.45, 0.3); this.g.fx.ringPop(this.pos, '#9be7ff', 5); this.g.ui.toast('Nice dodge!', 'good'); audio.sfx('dodge', { pitch: 1.5 }); this.inv = 0.6; } return false; }
     if (this.inv > 0 || this.rush > 0) return false; if (this.can) { this.popCan(); this.inv = 1.2; this.g.hitstop(0.05); audio.sfx('hit'); return true; }
-    this.hp -= dmg; this.inv = 1.25; this.stopGulp(); this.stopEmber(); this.puffed = false; this.g.stats.hits++;
+    this.hp -= dmg; this.inv = this.blinkT = 1.25; this.stopGulp(); this.stopEmber(); this.puffed = false; this.g.stats.hits++;
     const dx = from ? this.pos.x - from.x : -Math.sin(this.face), dz = from ? this.pos.z - from.z : 0, d = Math.hypot(dx, dz) || 1, kb = o.kb ?? 7; this.vel.set(dx / d * kb, 7, dz / d * kb); this.grounded = false; this.st = 'hurt'; this.t = 0.32;
     this.g.cam.shake = Math.max(this.g.cam.shake, 0.6); this.g.hitstop(0.07); this.g.fx.stars(this.pos, 6, ['#ff6b5e', '#ffd3a8']); audio.sfx('hurt'); this.g.flashRed = 1; if (o.web) this.webbed = 1.4; if (this.power && ++this.pwHits >= 2 && this.hp > 0) { this.g.ui.toast('Power knocked loose! Gulp it back', 'warn'); this.dropPower(); }
     if (this.hp <= 0) { this.hp = 0; this.g.caught('faint'); } return true;
   }
   heal(n) { this.hp = Math.min(this.maxHp, this.hp + n); audio.sfx('heart'); this.g.fx.burst(this.pos, 6, { kind: 'heart', color: ['#ff5d73', '#ffb3c0'], speed: 2.5, up: 1.6, size: 0.5, life: 0.9 }); }
   grabbed(by) { if (this.can) { this.popCan(); this.inv = 1; return false; } if (this.st === 'grabbed' || this.st === 'cut' || this.inv > 0 || this.dodgeT > 0 || this.g.god) return false; this.stopGulp(); this.stopEmber(); this.puffed = false; this.st = 'grabbed'; this.caughtBy = by; this.wrig = 0.12; this.t = this.g.settings.assist ? 5.5 : 4; audio.sfx('grab'); this.g.stats.grabs++; this.g.cam.shake = 0.7; return true; }
-  escape() { const by = this.caughtBy; this.caughtBy = null; this.st = 'move'; this.inv = 1.6; const f = by.fwdPos ? by.fwdPos(1.8) : by.pos; this.pos.set(clamp(f.x, this.g.room.ox + 0.8, this.g.room.ox + this.g.room.w - 0.8), Math.min(this.pos.y, 4), clamp(f.z, -7, 7)); this.vel.set(0, 6, 3); this.hp = Math.max(1, this.hp - 1); this.g.ui.wriggle(null); by.stun(2.6); audio.sfx('escape'); this.g.fx.stars(this.pos, 12); }
+  escape() { const by = this.caughtBy; this.caughtBy = null; this.st = 'move'; this.inv = this.blinkT = 1.6; const f = by.fwdPos ? by.fwdPos(1.8) : by.pos; this.pos.set(clamp(f.x, this.g.room.ox + 0.8, this.g.room.ox + this.g.room.w - 0.8), Math.min(this.pos.y, 4), clamp(f.z, -7, 7)); this.vel.set(0, 6, 3); this.hp = Math.max(1, this.hp - 1); this.g.ui.wriggle(null); by.stun(2.6); audio.sfx('escape'); this.g.fx.stars(this.pos, 12); }
 
   // --- soup can disguise ---
   wearCan() { this.stopGulp(); this.full = null; this.stopEmber(); this.can = 1; this.canM ||= createCan(); this.g.scene.add(this.canM); this.still = 0; this.g.fx.ringPop(this.pos, '#ffe27a', 6); audio.sfx('power_get', { pitch: 0.8 }); this.g.ui.banner('Canned!', 'good'); this.g.ui.tip('Stand still and humans see only a can. [J] rolls. [K] pops out.', 5); }
@@ -37,7 +37,7 @@ export class Player {
 
   // --- gulping ---
   startGulp() { this.inh = 0.001; this.got = []; audio.sfx('gulp_start'); audio.sfx('gulp_loop_on'); }
-  stopGulp() { if (!this.inh) return; this.inh = 0; audio.sfx('gulp_loop_off'); if (this.got.length) { const pw = this.got.filter(Boolean); this.full = { n: Math.min(3, this.got.length), power: pw.length ? pw[pw.length - 1] : null }; this.got = []; this.play('full', 0.2); this.needRel = true; if (!this.g.save.taught && this.full.power) { this.g.save.taught = true; this.g.ui.tip('Full cheeks! [J] spits a star. [K] swallows to copy its power.', 6); } } for (const e of this.g.gulpables()) if (e.pull) { e.pull = 0; e.dropped?.(); } }
+  stopGulp() { if (!this.inh) return; this.inh = 0; audio.sfx('gulp_loop_off'); if (this.got.length) { const pw = this.got.filter(Boolean); this.full = { n: Math.min(3, this.got.length), power: pw.length ? pw[pw.length - 1] : null }; this.got = []; this.play('full', 0.2); this.needRel = true; if (!this.g.save.taught) { this.g.save.taught = true; this.g.ui.tip('Cheeks full! [J] spits it like a star.', 5); this.g.room.tipOk = this.g.time + 3; } else if (this.full.power && !this.g.save.taught2) { this.g.save.taught2 = true; this.g.ui.tip('That one has a power. [K] swallows it to copy it.', 5); this.g.room.tipOk = this.g.time + 3; } } for (const e of this.g.gulpables()) if (e.pull) { e.pull = 0; e.dropped?.(); } }
   doGulp(dt) {
     const g = this.g; this.inh = Math.min(1, this.inh + dt * 5); this.inhT = (this.inhT || 0) + dt; const R = 5 + this.up('gulp') * 0.9, m = this.mouth;
     const f = this.fwd();
@@ -55,7 +55,7 @@ export class Player {
   spit() { const f = this.fwd(), n = this.full.n; this.g.spawnShot({ kind: 'star', pos: { x: this.pos.x + f.x * 0.7, y: this.pos.y + 0.5, z: this.pos.z + f.z * 0.7 }, dir: this.aim(f, 13), speed: 19, dmg: n + this.up('star') * 0.5, pierce: n > 1, r: 0.45 + n * 0.12, life: 1.1, size: 0.7 + n * 0.25 }); this.full = null; this.play('spit', 0.3); audio.sfx('spit'); this.vel.x -= f.x * 3; this.vel.z -= f.z * 3; this.g.cam.shake = Math.max(this.g.cam.shake, 0.3 + n * 0.1); this.g.fx.burst(this.mouth, 8, { color: '#fff', speed: 4, size: 0.4 }); }
   /** gentle aim assist */
   aim(f, range) { let best = null, bs = 0.55; for (const t of this.g.targets()) { const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > range || d < 0.1) continue; const a = Math.abs(angDiff(this.face, Math.atan2(dx, dz))) + d * 0.012; if (a < bs) { bs = a; best = { d, x: dx / d, z: dz / d, y: clamp((t.pos.y + Math.min(t.h * 0.5, 1.6) - this.pos.y - 0.5) / d, -0.5, 0.6) }; } } return best || { ...f, y: 0 }; }
-  swallow() { const p = this.full.power; this.full = null; this.play('swallow', 0.5); audio.sfx('swallow'); if (p) { this.setPower(p); this.g.hitstop(0.12); this.g.ui.banner(POWERS[p].name, 'power'); this.g.ui.tip(POWERS[p].blurb, 3.5); this.g.fx.ringPop(this.pos, POWERS[p].color, 6); this.g.fx.stars(this.pos, 14, [POWERS[p].color, '#fff']); this.inv = Math.max(this.inv, 0.8); } else { this.g.addCheese(3); this.g.fx.burst(this.pos, 5, { kind: 'spark', color: '#ffe27a' }); } }
+  swallow() { const p = this.full.power; this.full = null; this.play('swallow', 0.5); audio.sfx('swallow'); if (p) { this.setPower(p); this.g.hitstop(0.12); this.g.ui.banner(POWERS[p].name, 'power'); this.g.ui.tip(this.g.save.taught3 ? POWERS[p].blurb : POWERS[p].blurb + ' [J] uses it. [K] drops it.', 4.5); this.g.save.taught3 = true; this.g.room.tipOk = this.g.time + 3; this.g.fx.ringPop(this.pos, POWERS[p].color, 6); this.g.fx.stars(this.pos, 14, [POWERS[p].color, '#fff']); this.inv = Math.max(this.inv, 0.8); } else { this.g.addCheese(3); this.g.fx.burst(this.pos, 5, { kind: 'spark', color: '#ffe27a' }); } }
   dropPower() { const p = this.power, f = this.fwd(); this.setPower(null); this.g.dropPower(p, { x: this.pos.x - f.x * 0.6, y: this.pos.y + 0.8, z: this.pos.z - f.z * 0.6 }, f); }
 
   // --- powers ---
@@ -83,7 +83,7 @@ export class Player {
     if (this.dodgeT > 0) { this.dodgeT -= dt; const k = 14.5; v.x = this.dd.x * k; v.z = this.dd.z * k; if (Math.random() < dt * 40) g.fx.dust(p, 1); if (this.dodgeT <= 0) { v.x *= 0.5; v.z *= 0.5; } }
     else if (this.st === 'move' && I.pressed.dodge && this.dodgeCd <= 0 && !this.rush) { const f = mag > 0.2 ? { x: ix / mag, z: iz / mag } : this.fwd(); this.dd = f; this.face = Math.atan2(f.x, f.z); this.dodgeT = this.dodgeMax = 0.3 + this.up('dodge') * 0.06; this.dodgeCd = 0.62; this.perfect = false; this.webbed = 0; this.stopGulp(); this.stopEmber(); this.puffed = false; if (!this.grounded) v.y = Math.max(v.y, 1.5); audio.sfx('dodge'); g.fx.dust(p, 5); }
     // horizontal
-    let top = (7.4 + this.up('paws') * 0.55) * (sneak ? 0.42 : 1) * (this.inh ? 0.4 : 1) * (this.full ? 0.82 : 1) * (this.can ? 0.72 : 1) * (this.puffed ? 0.86 : 1) * (this.ember ? 0.6 : 1) * (this.slow > 0 ? 0.38 : 1) * (this.webbed ? 0.35 : 1); this.slow = Math.max(0, this.slow - dt);
+    let top = (7.4 + this.up('paws') * 0.55) * (sneak ? 0.42 : 1) * (this.inh ? 0.4 : 1) * (this.full ? 0.82 : 1) * (this.can ? 0.72 : 1) * (this.puffed ? 0.74 : 1) * (this.ember ? 0.6 : 1) * (this.slow > 0 ? 0.38 : 1) * (this.webbed ? 0.35 : 1); this.slow = Math.max(0, this.slow - dt);
     if (this.rush > 0) { this.rush -= dt; const f = this.fwd(17.5); if (mag > 0.3) this.face += clamp(angDiff(this.face, Math.atan2(ix, iz)), -2.2 * dt, 2.2 * dt); v.x = f.x; v.z = f.z; if (!this.grounded) v.y = Math.max(v.y, -1.5); if (!this.can) this.play('attack_rush', 0.05); if (Math.random() < dt * 50) g.fx.add({ x: p.x, y: p.y + 0.4, z: p.z, color: '#ffcf8f', size: 0.6, life: 0.3 }); for (const t of [...g.targets(), ...g.smashables()]) if (!this.rushHits.has(t) && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 1 + (t.r || 0.4) && Math.abs(t.pos.y - p.y) < 1.4) { this.rushHits.add(t); if (t.hit(1.2 * this.rushD, 'rush', p)) { g.cam.shake = 0.5; g.hitstop(0.05); if ((t.r || 0) > 0.8) { this.rush = 0; v.x *= -0.5; v.z *= -0.5; v.y = 7; this.grounded = false; this.inv = Math.max(this.inv, 0.25); } } } if (this.wall && this.rush > 0 && !this.wall.ref?.hit) { this.rush = 0; v.y = 5; v.x = -f.x * 0.3; v.z = -f.z * 0.3; g.cam.shake = 0.4; } if (this.rush <= 0) this.rush = 0; }
     else if (!(this.dodgeT > 0)) {
       const acc = this.st === 'hurt' ? 2 : this.grounded ? 14 : 8; v.x = damp(v.x, ix * top, acc, dt); v.z = damp(v.z, iz * top, acc, dt);
@@ -92,9 +92,9 @@ export class Player {
     // jump / float
     this.coyote = this.grounded ? 0.1 : this.coyote - dt; this.buf = I.pressed.jump ? 0.13 : this.buf - dt;
     if (this.st === 'move' && !(this.dodgeT > 0)) {
-      if (this.buf > 0 && this.coyote > 0 && !(this.puffed)) { v.y = 12.7; this.grounded = false; this.coyote = 0; this.buf = 0; this.jumping = true; this.flaps = 4 + this.up('lungs') * 2; audio.sfx('jump'); g.fx.dust(p, 4); this.flapT = 0.22; if (this.rush) this.rush = 0; }
+      if (this.buf > 0 && this.coyote > 0 && !(this.puffed)) { v.y = 12.7; this.grounded = false; this.coyote = 0; this.buf = 0; this.jumping = true; this.flaps = 3 + this.up('lungs'); audio.sfx('jump'); g.fx.dust(p, 4); this.flapT = 0.22; if (this.rush) this.rush = 0; }
       else if (!this.grounded && !this.full && !this.can && !this.inh && (I.pressed.jump || (this.puffed && I.held.jump)) && this.flapT <= 0) {
-        if (this.flaps > 0) { if (!this.puffed) { this.puffed = true; this.stopEmber(); } this.flaps--; v.y = 5.8; this.flapT = 0.3; this.buf = 0; audio.sfx('puff', { pitch: 1 + (4 - this.flaps) * 0.06 }); g.fx.burst(p, 3, { color: '#fff', speed: 1.5, up: -0.5, dy: 0, size: 0.35, a: 0.6 }); }
+        if (this.flaps > 0) { if (!this.puffed) { this.puffed = true; this.stopEmber(); } this.flaps--; v.y = 5.3; this.flapT = 0.3; this.buf = 0; audio.sfx('puff', { pitch: 1 + (3 - this.flaps) * 0.06 }); g.fx.burst(p, 3, { color: '#fff', speed: 1.5, up: -0.5, dy: 0, size: 0.35, a: 0.6 }); }
       }
       if (this.jumping && !I.held.jump && v.y > 5 && !this.puffed) { v.y = 5; } if (v.y <= 0) this.jumping = false;
     }
@@ -103,9 +103,9 @@ export class Player {
     const fan = (this.puffed || I.held.jump) && g.fanAt(p); if (fan && p.y < fan) { v.y = Math.min(8, v.y + (this.puffed ? 48 : 34) * dt); if (this.flaps < 3) this.flaps = 3; }
     // ride platforms
     const gr = this.ground; if (this.grounded && gr?.vx !== undefined) { p.x += gr.vx * dt; p.y += Math.max(0, gr.vy) * dt; p.z += gr.vz * dt; }
-    const air = !this.grounded, vy0 = v.y; moveBody(this, dt, g.boxes, MANTLE); if (this.bonk) { this.bonk = false; }
+    const air = !this.grounded, vy0 = v.y; moveBody(this, dt, g.boxes, MANTLE); if (p.y > 9.8) { p.y = 9.8; v.y = Math.min(v.y, 0); } if (this.bonk) { this.bonk = false; }
     if (this.grounded && gr && this.ground === gr && gr.vy < 0) p.y = gr.y1;
-    if (air && this.grounded) { this.flaps = 4 + this.up('lungs') * 2; if (vy0 < -7) { audio.sfx('land'); g.fx.dust(p, 5); this.landT = 0.14; } this.puffed = false; }
+    if (air && this.grounded) { this.flaps = 3 + this.up('lungs'); if (vy0 < -7) { audio.sfx('land'); g.fx.dust(p, 5); this.landT = 0.14; } this.puffed = false; }
     this.puff = damp(this.puff, this.puffed ? 1 : 0, 14, dt);
     // actions
     this.m.mouth.getWorldPosition(this.mouth); if (Math.hypot(this.mouth.x - p.x, this.mouth.z - p.z) > 1.5) { const f = this.fwd(0.45); this.mouth.set(p.x + f.x, p.y + 0.5, p.z + f.z); }
@@ -129,7 +129,7 @@ export class Player {
     if (this.wrig >= 1) this.escape(); else if (this.t <= 0) { g.ui.wriggle(null); g.caught('caught'); }
   }
   pose(dt, sp) {
-    const s = this.s, R = this.m.root; R.position.copy(this.pos); R.rotation.y = this.face - Math.sin(this.face) * 0.28 * (this.inh || this.anim1 ? 0.3 : 1); const blink = this.inv > 0 && this.st !== 'cut' && !(this.dodgeT > 0); R.visible = !blink || (this.g.time * 14 | 0) % 2 === 0 || this.inv < 0.05;
+    const s = this.s, R = this.m.root; R.position.copy(this.pos); R.rotation.y = this.face - Math.sin(this.face) * 0.28 * (this.inh || this.anim1 ? 0.3 : 1); this.blinkT = Math.max(0, (this.blinkT || 0) - dt); const blink = this.blinkT > 0 && this.inv > 0 && this.st !== 'cut' && !(this.dodgeT > 0); R.visible = !blink || (this.g.time * 14 | 0) % 2 === 0 || this.inv < 0.05;
     let a = this.grounded ? (sp > 0.6 ? 'run' : 'idle') : this.puffed ? 'puff' : this.vel.y > 0 ? 'jump' : 'fall', t = this.g.time;
     if (this.idle > 14) a = 'sleep'; if (this.full && this.grounded) a = sp > 0.6 ? 'run' : 'full'; if (this.inh) { a = 'inhale'; t = this.inhT; } this.m.tongueTo(this.anim1 === 'attack_lash' ? this.tng.set(this.pos.x + Math.sin(this.face + this.animT / this.animD * TAU) * 3.5, this.pos.y + 0.5, this.pos.z + Math.cos(this.face + this.animT / this.animD * TAU) * 3.5) : null); if (this.anim1) { a = this.anim1; t = Math.min(1, this.animT / this.animD); } if (this.dodgeT > 0) { a = 'dodge'; t = 1 - this.dodgeT / this.dodgeMax; } if (this.st === 'hurt') { a = 'hurt'; t = 1 - this.t / 0.32; } if (this.st === 'cut' && this.cutAnim) { a = this.cutAnim; t = (this.cutT = (this.cutT || 0) + dt); if (a === 'nest') t = Math.min(1, t / 1.6); }
     s.anim = a; s.t = t; s.speed = clamp(sp / 7.4, 0, 1.2); s.vy = this.vel.y; s.grounded = this.grounded; s.inhale = this.inh; s.full = !!this.full; s.puff = this.puff; s.hurt = this.st === 'hurt'; s.sneak = this.sneaking;

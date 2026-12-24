@@ -60,7 +60,7 @@ Pip ≤ 20k tris; pest ≤ 6k; human ≤ 25k; boss ≤ 30k; prop ≤ 2.5k avg. F
 - Touch controls: `ui.touch` = {x,y (stick -1..1), jump, gulp, dodge, action} shown only on touch devices.
 
 ## Controls
-WASD/arrows move, Space jump (again in air / hold = puff-float), J or left mouse = gulp (hold) / spit / use power, K or E = swallow when full; drop power when empty-mouthed, Shift or L = dodge roll (also shakes off webs), C or Ctrl = sneak (quieter: smaller detection), Esc/P pause. Gamepad supported.
+WASD/arrows move, Space jump (again in air / hold = puff-float), J or left mouse = gulp (hold) / spit / use power, K or E = swallow when full; drop power when empty-mouthed, Shift or L = dodge roll (also shakes off webs), C or V = sneak (quieter: smaller detection), Esc/P pause. Gamepad supported.
 
 ## Room format (src/data/housesN.js)
 Each file: `export default [ house, house, ... ]` with 5 houses; each `{ id, intro:[{who:'pip'|'owner', text}], outro:[...], rooms:[5 rooms] }`.

@@ -17,7 +17,7 @@ Then open http://localhost:8080. There is no build step and nothing to install: 
 | Gulp (hold), spit, use power | J or left click | X |
 | Swallow / drop power / climb into a can | K, E or right click | B |
 | Dodge roll | Shift or L | RB or Y |
-| Sneak | C or Ctrl | LB |
+| Sneak | C or V | LB |
 | Pause | Esc or P | Start |
 
 Touch controls appear on phones and tablets.

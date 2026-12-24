@@ -1,5 +1,5 @@
 // Keyboard + mouse + gamepad + touch merged into one state. `bot` can override everything.
-const KEYS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], jump: ['Space'], gulp: ['KeyJ', 'KeyZ', 'Mouse0'], action: ['KeyK', 'KeyE', 'KeyX', 'Mouse2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL'], sneak: ['KeyC', 'ControlLeft', 'ControlRight'], pause: ['Escape', 'KeyP'] };
+const KEYS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], jump: ['Space'], gulp: ['KeyJ', 'KeyZ', 'Mouse0'], action: ['KeyK', 'KeyE', 'KeyX', 'Mouse2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL'], sneak: ['KeyC', 'KeyV'], pause: ['Escape', 'KeyP'] };
 const BTN = ['jump', 'gulp', 'action', 'dodge', 'sneak', 'pause'];
 export const input = {
   x: 0, z: 0, held: {}, pressed: {}, released: {}, any: 0, enabled: true, touch: null, bot: null, _down: new Set(), _prev: {}, _queue: new Set(),
@@ -7,7 +7,7 @@ export const input = {
     const dn = (c) => { if (!this._down.has(c)) { this._down.add(c); this._queue.add(c); this.any++; } }, up = (c) => this._down.delete(c);
     addEventListener('keydown', (e) => { if (e.target.closest?.('input,select,textarea')) return; if (/^(Space|Arrow|Tab)/.test(e.code) && this.enabled) e.preventDefault(); if (!e.repeat) dn(e.code); });
     addEventListener('keyup', (e) => up(e.code));
-    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') dn('Mouse' + e.button); }); addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') up('Mouse' + e.button); });
+    const ms = (e) => { if (e.pointerType !== 'mouse') return; for (const [b, m] of [[0, 1], [2, 2]]) if (e.buttons & m) { if (e.target === canvas) dn('Mouse' + b); } else up('Mouse' + b); }; for (const t of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(t, ms); // chords only fire move events
     canvas.addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => this._down.clear());
   },
   poll() {

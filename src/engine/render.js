@@ -16,10 +16,10 @@ export class Renderer {
   use(scene) { if (this.scene === scene) return; this.scene = scene; scene.environment = this.env; if (this.rp) this.rp.scene = scene; }
   setQuality(l) { this.auto = l === 'auto'; this.apply(this.auto ? (matchMedia('(pointer:coarse)').matches ? 'medium' : 'high') : l); }
   apply(l) {
-    this.level = l; const q = Q[l]; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); this.comp?.dispose(); this.comp = null; this.warm = 0;
+    this.level = l; const q = Q[l]; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr)); this.comp?.passes.forEach((q2) => q2 !== this.grade && q2.dispose?.()); this.comp?.dispose(); this.comp = null; this.warm = 0;
     if (q.post) {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.ms, stencilBuffer: true }), c = this.comp = new EffectComposer(this.r, rt);
-      this.rp = new RenderPass(this.scene || new THREE.Scene(), this.cam); c.addPass(this.rp); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.5, 1.15); c.addPass(this.bloom); c.addPass(new OutputPass()); c.addPass(this.grade);
+      this.rp = new RenderPass(this.scene || new THREE.Scene(), this.cam); c.addPass(this.rp); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.13, 0.5, 1.75); c.addPass(this.bloom); c.addPass(new OutputPass()); c.addPass(this.grade);
     }
     this.onShadow?.(q.sh); this.resize();
   }
@@ -37,10 +37,10 @@ export class LightRig {
     scene.add(this.sun, this.sun.target, this.hemi, ...this.lamps, this.pip); this.scene = scene; this.dark = 0;
     rr.onShadow = (s) => { this.sun.shadow.mapSize.set(s, s); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; };
   }
-  act(a, i) { this.base = { sun: [2.7, 2.2, 1.5, 2.1][i], hemi: [0.95, 0.9, 0.85, 0.8][i], env: [0.42, 0.38, 0.32, 0.34][i] }; this.sun.color.set(a.sun); this.hemi.color.set(a.amb); this.off = [[7, 15, 10], [-8, 14, 10], [6, 16, 9], [-10, 11, 11]][i]; }
+  act(a, i) { this.base = { sun: [1.95, 2.1, 1.5, 2.0][i], hemi: [0.95, 0.9, 0.85, 0.8][i], env: [0.36, 0.38, 0.32, 0.34][i] }; this.sun.color.set(a.sun); this.hemi.color.set(a.amb); this.off = [[7, 15, 10], [-8, 14, 10], [6, 16, 9], [-10, 11, 11]][i]; }
   update(dt, focus, sources, dark) {
-    this.dark += ((dark ? 1 : 0) - this.dark) * Math.min(1, dt * 2.5); const b = this.base, d = this.dark; this.sun.intensity = b.sun * (1 - 0.86 * d); this.hemi.intensity = b.hemi * (1 - 0.62 * d); this.scene.environmentIntensity = b.env * (1 - 0.7 * d); this.pip.intensity = 26 * d;
-    const s = 38 / 2048, fx = Math.round(focus.x / s) * s, fz = Math.round(focus.z / s) * s; this.sun.target.position.set(fx, 1, fz * 0.3); this.sun.position.set(fx + this.off[0] * 1.6, this.off[1] * 1.6, fz * 0.3 + this.off[2] * 1.6); this.pip.position.set(focus.x, focus.y + 2.4, focus.z + 1.2);
+    this.dark += ((dark ? 1 : 0) - this.dark) * Math.min(1, dt * 2.5); const b = this.base, d = this.dark; this.sun.intensity = b.sun * (1 - 0.8 * d); this.hemi.intensity = b.hemi * (1 - 0.42 * d); this.scene.environmentIntensity = b.env * (1 - 0.45 * d); this.pip.intensity = 15 * d;
+    const s = 38 / 2048, fx = Math.round(focus.x / s) * s, fz = Math.round(focus.z / s) * s; this.sun.target.position.set(fx, 1, fz * 0.3); this.sun.position.set(fx + this.off[0] * 1.6, this.off[1] * 1.6, fz * 0.3 + this.off[2] * 1.6); this.pip.position.set(focus.x, focus.y + 3.6, focus.z + 2.4);
     const near = sources.map((o) => [o, Math.abs(o.x - focus.x)]).sort((a, c) => a[1] - c[1]).slice(0, 4);
     this.lamps.forEach((l, i) => { const n = near[i]; if (!n || n[1] > 24) { l.intensity = 0; return; } l.position.set(n[0].x, n[0].y, n[0].z); l.color.set(n[0].color); l.distance = n[0].distance; l.intensity = n[0].intensity * (0.6 + 0.9 * d) * Math.min(1, (24 - n[1]) / 6); });
   }

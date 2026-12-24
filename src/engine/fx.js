@@ -12,7 +12,7 @@ export class FX {
       fragmentShader: `varying vec4 vC; varying vec2 vD;
         float star(vec2 p){ float a=atan(p.x,p.y), r=length(p); return smoothstep(.02,-.04, r-(.30+.14*cos(a*5.))); }
         void main(){ vec2 p=gl_PointCoord-.5; float c=cos(vD.y), s=sin(vD.y); p=mat2(c,-s,s,c)*p; p.y=-p.y; float r=length(p), a; int k=int(vD.x+.5); vec3 col=vC.rgb;
-          if(k==0){ a=smoothstep(.5,.36,r); col*=.86+.3*smoothstep(-.3,.4,p.y-p.x*.4); } else if(k==1){ a=star(p); col+=.35*smoothstep(.3,.0,r); } else if(k==2) a=smoothstep(.5,.46,r)*smoothstep(.34,.4,r);
+          if(k==0){ a=smoothstep(.5,.2,r); col*=.86+.3*smoothstep(-.3,.4,p.y-p.x*.4); } else if(k==1){ a=star(p); col+=.35*smoothstep(.3,.0,r); } else if(k==2) a=smoothstep(.5,.46,r)*smoothstep(.34,.4,r);
           else if(k==3){ vec2 q=vec2(abs(p.x)*1.15,p.y*1.15-.06); a=smoothstep(.02,-.02,length(q-vec2(.16,.1))-.19); a=max(a, step(abs(p.x)*1.15+abs(p.y+.02)*.95,.32)*step(p.y,.12)); }
           else if(k==4) a=pow(max(0.,1.-r*2.),2.)*1.6; else if(k==5){ a=smoothstep(.02,-.02,length(p*vec2(1.3,1.)+vec2(0,.08))-.26); } else { a=smoothstep(.02,-.02,length(p*vec2(1.,2.1))-.36); }
           if(a*vC.a<.01) discard; gl_FragColor=vec4(col, clamp(a,0.,1.)*vC.a);
@@ -42,11 +42,11 @@ export class FX {
   decal(kind, o = {}) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide,
-      uniforms: { uC: { value: new THREE.Color(o.color || '#ff3b30') }, uF: { value: 0 }, uA: { value: o.a ?? 0.6 }, uK: { value: { circle: 0, cone: 1, lane: 2, ring: 3, blob: 4 }[kind] }, uT: { value: 0 }, uH: { value: o.half ?? 0.66 } },
+      uniforms: { uC: { value: new THREE.Color(o.color || '#e0101a') }, uF: { value: 0 }, uA: { value: o.a ?? 0.82 }, uK: { value: { circle: 0, cone: 1, lane: 2, ring: 3, blob: 4 }[kind] }, uT: { value: 0 }, uH: { value: o.half ?? 0.66 } },
       vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `varying vec2 v; uniform vec3 uC; uniform float uF,uA,uK,uT,uH; void main(){ float r=length(v), a=0.; vec3 c=uC;
         if(uK<.5){ if(r>1.) discard; a=.22+.4*step(r,uF)+.9*smoothstep(.88,.93,r)+.15*smoothstep(.2,1.,r); }
-        else if(uK<1.5){ if(r>1.) discard; float an=abs(atan(v.x,v.y)); float e=smoothstep(uH,uH-.05,an); if(e<=0.) discard; float w=.5+.5*sin(r*26.-uT*5.); a=e*(mix(.42,.10,r)+.10*w*(1.-r)+.35*step(r,uF)+.5*smoothstep(uH-.07,uH-.02,an)*(1.-r*.7)+.55*smoothstep(.965,.985,r)); }
+        else if(uK<1.5){ if(r>1.) discard; float an=abs(atan(v.x,v.y)); float e=smoothstep(uH,uH-.05,an); if(e<=0.) discard; float w=.5+.5*sin(r*26.-uT*5.); a=e*(mix(.46,.18,r)+.10*w*(1.-r)+.35*step(r,uF)+.5*smoothstep(uH-.07,uH-.02,an)*(1.-r*.7)+.55*smoothstep(.965,.985,r)); }
         else if(uK<2.5){ float ch=fract(v.y*3.-abs(v.x)*.5-uT*1.5); a=.25+.35*step(.5,ch)+.7*smoothstep(.86,.95,abs(v.x)); }
         else if(uK<3.5){ if(r>1.) discard; a=smoothstep(.72,.95,r)*(1.-smoothstep(.97,1.,r))*1.6; }
         else { a=smoothstep(1.,.2,r); }

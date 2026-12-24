@@ -5,16 +5,16 @@ const HALF = 0.66, RANGE = 13;
 export class Human {
   constructor(g, room, def, who) {
     this.g = g; this.room = room; this.def = def; this.m = createHuman(who); g.scene.add(this.m.root); this.path = def.path.map(([x, z]) => ({ x: x + room.ox, z })); this.pos = new THREE.Vector3(this.path[0].x, 0, this.path[0].z); this.r = 0.95; this.h = 6.4; this.wp = 1; this.sp = (def.speed || 1) * 2.3; this.st = 'patrol'; this.t = 0; this.stT = 0; this.aw = 0; this.hp = 8 + Math.floor(room.house.id * 0.5); this.fl = 0; this.s = {}; this.mv = { x: 0, z: 0 }; this.last = { x: 0, z: 0 }; this.lost = 0; this.face = Math.atan2(this.path[1].x - this.pos.x, this.path[1].z - this.pos.z); this.wt = 0; this.iv = 0; this.human = true; this.stepA = 0;
-    this.cone = g.fx.decal('cone', { pos: this.pos, r: RANGE, half: HALF, color: '#ffe27a', a: 0.5 });
+    this.cone = g.fx.decal('cone', { pos: this.pos, r: RANGE, half: HALF, color: '#ff9d00', a: 0.95 });
   }
   go(st, t = 0) { this.st = st; this.t = t; this.dur = t; this.stT = 0; }
   fwdPos(d) { return { x: this.pos.x + Math.sin(this.face) * d, y: 0, z: this.pos.z + Math.cos(this.face) * d }; }
-  stun(t) { this.tele?.remove(); this.go('stunned', t); this.aw = 0; this.m.setMood('dizzy'); }
+  stun(t) { this.struck = false; this.tele?.remove(); this.go('stunned', t); this.aw = 0; this.m.setMood('dizzy'); }
   hit(dmg, src, from) {
     if (this.dead || this.st === 'flee' || this.iv > 0) return false; this.iv = src === 'ember' ? 0.12 : 0.3; this.hp -= dmg; this.fl = 1; this.g.fx.stars({ x: this.pos.x, y: Math.min(3, from.y + 1), z: this.pos.z + 0.8 }, 8); audio.sfx('boss_hit');
     if (this.st === 'grab') return true; if (this.hp <= 0) { this.scare(); return true; } const T = this.g.time, tool = src === 'web' || src === 'stink'; if (T > (this.stunOk || 0) || (tool && !(this.toolOk > T))) { const d = tool ? 3.5 : src === 'star' || src === 'rush' ? 2.4 : 0.8; if (tool) this.toolOk = T + 9; this.stunOk = T + d + 2.5; this.stun(d); } else if (this.st === 'patrol') { this.aw = 1; this.last.x = from.x; this.last.z = from.z; } return true;
   }
-  scare() { if (this.st === 'flee') return; this.tele?.remove(); this.go('flee', 4); this.aw = 0; this.m.setMood('scared'); audio.sfx('scream'); this.g.ui.toast(`${this.room.house.ownerName} ran for it!`, 'good'); this.cone.mesh.visible = false; this.g.stats.scares++; }
+  scare() { if (this.st === 'flee') return; this.struck = false; this.tele?.remove(); this.go('flee', 4); this.aw = 0; this.m.setMood('scared'); audio.sfx('scream'); this.g.ui.toast(`${this.room.house.ownerName} ran for it!`, 'good'); this.cone.mesh.visible = false; this.g.stats.scares++; }
   senses(dt) {
     const g = this.g, p = g.pl, q = p.pos, dx = q.x - this.pos.x, dz = q.z - this.pos.z, d = Math.hypot(dx, dz), a = Math.abs(angDiff(this.face, Math.atan2(dx, dz))); let k = 0; this.pd = d;
     if (p.st === 'cut' || p.st === 'dead' || p.st === 'grabbed') { this.vis = false; return; }
@@ -30,7 +30,7 @@ export class Human {
   }
   update(dt) {
     const g = this.g, p = g.pl.pos, slow = g.settings.assist ? 0.82 : 1; this.stT += dt; this.t -= dt; this.iv -= dt; this.fl = Math.max(0, this.fl - dt * 5); let anim = 'idle', sp = 0, tt = this.stT; const st = this.st;
-    if (st !== 'flee' && st !== 'stunned' && st !== 'grab') this.senses(dt); const chase = 5.1 * slow * (1 + g.house.id * 0.012);
+    if (st !== 'flee' && st !== 'stunned' && st !== 'grab') this.senses(dt); const chase = (5.7 + Math.min(1.1, (this.hotT || 0) * 0.35)) * slow * (1 + g.house.id * 0.006); this.hotT = st === 'chase' ? (this.hotT || 0) + dt : 0;
     if (st === 'patrol') { const w = this.path[this.wp]; anim = 'walk'; sp = 0.5; if (this.t > 0) { anim = 'look'; sp = 0; } else if (this.walk(dt, w.x, w.z, this.sp * slow)) { this.wp = (this.wp + 1) % this.path.length; this.t = 1.1; } if (this.aw > 0.35) { this.go('curious', 1.6); this.m.setMood('curious'); audio.sfx('suspicious'); g.fx.add({ x: this.pos.x, y: 7.6, z: this.pos.z, color: '#ffe27a', size: 1.2, life: 0.7, kind: 'ring', vr: 0 }); } }
     else if (st === 'curious') { anim = 'look'; this.face += angDiff(this.face, Math.atan2(this.last.x - this.pos.x, this.last.z - this.pos.z)) * (1 - Math.exp(-3.2 * dt)); if (this.t <= 0) { if (this.aw > 0.2) { if (this.aw < 0.55 || !this.vis) this.go('search', 4); else this.t = 0.3; } else { this.go('patrol'); this.m.setMood('calm'); } } }
     else if (st === 'search') { anim = 'walk'; sp = 0.6; if (this.walk(dt, this.last.x, this.last.z, this.sp * 1.25 * slow) || this.t <= 0) { this.go('scan', 1.8); } }
@@ -46,7 +46,7 @@ export class Human {
     // can't walk through a tiny rat: nudge
     if (st !== 'grab') { const dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz); if (d < 1 && d > 0.01 && p.y < 2 && g.pl.st === 'move') { g.pl.vel.x += dx / d * 26 * dt * 5; g.pl.vel.z += dz / d * 26 * dt * 5; } }
     const R = this.m.root; R.position.copy(this.pos); R.rotation.y = this.face; const s = this.s; s.anim = anim; s.t = tt; s.speed = sp; s.grounded = true; s.lookAt = st === 'chase' || st === 'curious' ? p : null; this.m.update(dt, s); this.m.flash(this.fl * 0.7);
-    const c = this.cone, hot = st === 'chase' || st === 'windup' || st === 'strike'; c.mesh.visible = st !== 'stunned' && st !== 'grab' && st !== 'flee'; c.mesh.position.set(this.pos.x, 0.045, this.pos.z); c.mesh.rotation.y = this.face; c.tick(g.time); c.set(hot ? 0 : this.aw); c.color(hot ? '#ff3b30' : this.aw > 0.3 ? '#ff9f2e' : '#ffe27a');
+    const c = this.cone, hot = st === 'chase' || st === 'windup' || st === 'strike'; c.mesh.visible = st !== 'stunned' && st !== 'grab' && st !== 'flee'; c.mesh.position.set(this.pos.x, 0.045, this.pos.z); c.mesh.rotation.y = this.face; c.tick(g.time); { const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z), inC = d < RANGE && Math.abs(angDiff(this.face, Math.atan2(p.x - this.pos.x, p.z - this.pos.z))) < HALF; const want = inC && !this.vis && !hot ? 0.3 : 0.95; c.mat.uniforms.uA.value += (want - c.mat.uniforms.uA.value) * Math.min(1, dt * 8); } c.set(hot ? 0 : this.aw); c.color(hot ? '#ff3b30' : this.aw > 0.3 ? '#ff6a1f' : '#ffa51a');
   }
   dispose() { this.g.scene.remove(this.m.root); this.m.dispose?.(); this.cone.remove(); this.tele?.remove(); }
 }

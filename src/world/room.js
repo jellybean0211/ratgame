@@ -47,7 +47,7 @@ function materials(house, dark) {
   const key = house.id + (dark ? 'd' : ''), W = wallTextures(paper(house)), F = floorTextures(house.floor), k = house.floor.kind; let m = mats.get(key);
   if (!m) { const tint = dark ? '#c6c9ec' : '#ffffff', N = (v) => new THREE.Vector2(v, v), base = { vertexColors: true, color: tint };
     m = { wall: new THREE.MeshStandardMaterial({ ...base, normalScale: N(0.7), roughness: 1, side: THREE.DoubleSide }), floor: new THREE.MeshStandardMaterial({ ...base, normalScale: N(0.8), roughness: 1, metalness: k === 'metal' ? 0.35 : 0 }), trim: new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, metalness: 0.02 }) }; mats.set(key, m); }
-  Object.assign(m.wall, { map: W.map, normalMap: W.normalMap, roughnessMap: W.roughnessMap }); Object.assign(m.floor, { map: F.map, normalMap: F.normalMap, roughnessMap: F.roughnessMap }); return m;
+  Object.assign(m.wall, { map: W.map, normalMap: W.normalMap, roughnessMap: W.roughnessMap }); Object.assign(m.floor, { map: F.map, normalMap: F.normalMap, roughnessMap: F.roughnessMap }); if (mats.size > 5) { const [k0, o] = mats.entries().next().value; if (k0 !== key) { mats.delete(k0); for (const q of Object.values(o)) q.dispose(); } } return m;
 }
 const paper = (h) => { const s = STYLE[h.id] || {}; return { pattern: h.pattern, wall: h.wall, wall2: s.stripe2 ? mix(h.wall, h.wall2, s.stripe2) : h.wall2, accent: h.accent, bold: s.bold, wide: s.wide, soft: s.soft, botanical: s.botanical, organic: s.organic }; };
 

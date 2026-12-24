@@ -48,7 +48,7 @@ export function back() { const layer = top(); if (layer?.back && !guarded(layer)
 
 const DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 const OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyE', 'KeyZ']), BACK = new Set(['Escape', 'KeyP', 'Backspace']);
-addEventListener('keydown', (e) => {
+addEventListener('keydown', (e) => { audio.init();
   if (e.isTrusted || e.code) setDevice('keyboard');
   if (!stack.length) { if (e.repeat && eaten.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); } return; } // a key held through a closing menu stays quiet
   if (e.metaKey || e.altKey || (e.ctrlKey && e.code !== 'ControlLeft') || /^F\d+$/.test(e.code)) return;
@@ -56,7 +56,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Tab') { const l = items(top().el); e.preventDefault(); if (l.length) { const i = l.indexOf(document.activeElement); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); audio.sfx('ui_move'); } return; }
   if (DIR[e.code]) { e.preventDefault(); move(...DIR[e.code]); } else if (OK.has(e.code)) { e.preventDefault(); if (!e.repeat) confirm(); } else if (BACK.has(e.code)) { e.preventDefault(); if (!e.repeat) back(); }
 }, true);
-addEventListener('keyup', (e) => { if (eaten.delete(e.code) && stack.length) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('keyup', (e) => { if (eaten.delete(e.code) && stack.length) e.preventDefault(); }, true);
 addEventListener('pointerdown', (e) => setDevice(e.pointerType === 'mouse' ? 'keyboard' : 'touch'), true);
 
 // Gamepad polling runs only while a menu is open. Buttons already held when it opens do not count.
